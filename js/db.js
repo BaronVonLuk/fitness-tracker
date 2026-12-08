@@ -55,6 +55,11 @@ export async function get(store, id) {
   return row && !row.deleted ? row : undefined;
 }
 
+/** Like get, but also returns soft-deleted records. */
+export async function getRaw(store, id) {
+  return tx(store, 'readonly', (s) => s.get(id));
+}
+
 export async function put(store, record) {
   const row = { deleted: false, ...record, id: record.id || uuid(), updatedAt: Date.now() };
   await tx(store, 'readwrite', (s) => s.put(row));

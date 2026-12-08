@@ -1,7 +1,7 @@
 // App-level data access on top of db.js.
 
 import * as db from './db.js';
-import { EXERCISES, TEMPLATES, GOALS, SPLIT_ORDER } from './seed.js';
+import { EXERCISES, TEMPLATES, GOALS, SPLIT_ORDER, SEED_VERSION, ADDED_GOALS } from './seed.js';
 import { todayKey } from './dates.js';
 import { logId } from './goals.js';
 import { suggest } from './progression.js';
@@ -20,13 +20,29 @@ export async function xpState() {
 }
 
 export async function ensureSeeded() {
-  if (await db.getMeta('seeded', false)) return;
+  if (await db.getMeta('seeded', false)) { await addNewGoals(); return; }
   // updatedAt: 1 = "older than anything", so a fresh install never overwrites edits synced from another device.
   const opts = { silent: true };
   await db.putMany('exercises', EXERCISES.map((e) => ({ ...e, updatedAt: 1 })), opts);
   await db.putMany('templates', TEMPLATES.map((t) => ({ ...t, updatedAt: 1 })), opts);
   await db.putMany('goals', GOALS.map((g) => ({ ...g, startDate: todayKey(), updatedAt: 1 })), opts);
   await db.setMeta('seeded', true, opts);
+  await db.setMeta('seedVersion', SEED_VERSION, opts);
+}
+
+/** Give existing installs goals added in later versions. Only adds ones this device has never had
+ *  (a goal you deleted stays deleted), with updatedAt 1 so edits synced from another device win. */
+async function addNewGoals() {
+  const have = await db.getMeta('seedVersion', 1);
+  if (have >= SEED_VERSION) return;
+  for (let v = have + 1; v <= SEED_VERSION; v++) {
+    for (const id of ADDED_GOALS[v] || []) {
+      if (await db.getRaw('goals', id)) continue;
+      const g = GOALS.find((x) => x.id === id);
+      await db.putMany('goals', [{ ...g, startDate: todayKey(), updatedAt: 1 }], { silent: true });
+    }
+  }
+  await db.setMeta('seedVersion', SEED_VERSION, { silent: true });
 }
 
 export async function exerciseMap() {
