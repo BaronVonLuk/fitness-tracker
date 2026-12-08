@@ -5,6 +5,17 @@ import { EXERCISES, TEMPLATES, GOALS, SPLIT_ORDER } from './seed.js';
 import { todayKey } from './dates.js';
 import { logId } from './goals.js';
 import { suggest } from './progression.js';
+import { xpSummary } from './xp.js';
+
+/** XP, level and points. Points only count from the day Phase 2 started (set once, synced). */
+export async function xpState() {
+  let pointsStart = await db.getMeta('pointsStart', null);
+  if (!pointsStart) { pointsStart = todayKey(); await db.setMeta('pointsStart', pointsStart); }
+  const [sessions, exercises, goals, ctx, purchases] = await Promise.all([
+    db.all('sessions'), exerciseMap(), db.all('goals'), goalContext(), db.all('purchases'),
+  ]);
+  return xpSummary({ sessions, exercises, goals, ctx }, purchases, pointsStart);
+}
 
 export async function ensureSeeded() {
   if (await db.getMeta('seeded', false)) return;

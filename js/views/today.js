@@ -1,14 +1,15 @@
 import * as db from '../db.js';
-import { h, mount, header } from '../ui.js';
-import { goalContext, activeGoals, activeSession, suggestedTemplate, startSession } from '../store.js';
+import { h, mount, header, modal } from '../ui.js';
+import { goalContext, activeGoals, activeSession, suggestedTemplate, startSession, xpState } from '../store.js';
+import { levelBar } from './rewards.js';
 import { weekStatus } from '../goals.js';
 import { todayKey, pretty } from '../dates.js';
 import { goalRow } from './goalRow.js';
 
 export async function renderToday(root) {
   const date = todayKey();
-  const [ctx, goals, active, sessions] = await Promise.all([
-    goalContext(), activeGoals(), activeSession(), db.byDate('sessions', date, date),
+  const [ctx, goals, active, sessions, xp] = await Promise.all([
+    goalContext(), activeGoals(), activeSession(), db.byDate('sessions', date, date), xpState(),
   ]);
   const done = sessions.filter((s) => s.finished);
   const next = await suggestedTemplate();
@@ -39,6 +40,7 @@ export async function renderToday(root) {
   mount(root,
     header('Today', { right: h('span', { class: 'muted' }, pretty(date)) }),
     h('main', { class: 'page' },
+      levelBar(xp, { compact: true }),
       workoutCard,
       h('section', { class: 'card' },
         h('div', { class: 'row between' },
@@ -48,4 +50,21 @@ export async function renderToday(root) {
           ? goals.map((g) => goalRow(g, date, ctx, () => renderToday(root)))
           : h('p', { class: 'muted' }, 'No goals yet. ', h('a', { href: '#/settings/goals' }, 'Add one'))),
       h('a', { class: 'btn ghost wide', href: '#/settings/goals' }, 'Edit goals')));
+  await celebrateLevel(xp);
+}
+
+/** Level-up popup. The first time, it introduces your starting level from past history instead. */
+async function celebrateLevel(xp) {
+  const seen = await db.getMeta('seenLevel', null);
+  const lvl = xp.level.level;
+  if (seen !== null && lvl <= seen) return;
+  await db.setMeta('seenLevel', lvl, { silent: true });
+  await modal((close) => [
+    h('div', { class: 'celebrate' }, seen === null ? '⭐' : '🎉'),
+    h('h2', { class: 'center' }, seen === null ? `You start at level ${lvl}` : `Level ${lvl}!`),
+    h('p', { class: 'center' }, seen === null
+      ? `Your logged history is worth ${xp.total.toLocaleString()} XP: rank "${xp.level.title}". From now on every goal and workout also earns points for the rewards shop.`
+      : `Rank: ${xp.level.title}. ${xp.level.need} XP to the next level.`),
+    h('button', { class: 'btn primary wide', onclick: () => close() }, seen === null ? "Let's go" : 'Keep it up'),
+  ]);
 }

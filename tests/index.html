@@ -10,11 +10,12 @@
 </style>
 </head>
 <body>
-<h2>Progression &amp; goals tests</h2>
+<h2>Progression, goals &amp; XP tests</h2>
 <div id="out"></div>
 <script type="module">
 import { suggest, fmtSets, isWeightPR } from '../js/progression.js';
 import { streaks, weekStatus, daySuccess } from '../js/goals.js';
+import { levelFor, xpEvents, xpSummary } from '../js/xp.js';
 
 const out = document.getElementById('out');
 let passed = 0, failed = 0;
@@ -112,6 +113,32 @@ eq('limit ok', daySuccess({ type: 'limit', target: 4 }, 3), true);
 eq('limit over', daySuccess({ type: 'limit', target: 4 }, 5), false);
 eq('limit not logged', daySuccess({ type: 'limit', target: 4 }, null), false);
 eq('count reached', daySuccess({ type: 'count', target: 10 }, 10), true);
+
+// XP & levels
+eq('level 1 at 0 XP', levelFor(0).level, 1);
+eq('level 2 at 100 XP', [levelFor(100).level, levelFor(100).into], [2, 0]);
+eq('level 3 at 250 XP (100 + 150)', levelFor(250).level, 3);
+eq('title changes every 5 levels', [levelFor(0).title, levelFor(1250).title], ['Rookie', 'Regular']);
+
+const exMap = new Map([['bench', { id: 'bench', name: 'Bench', kind: 'weight' }], ['tread', { id: 'tread', name: 'Treadmill', kind: 'cardio' }]]);
+const sess = (date, w, id = 'bench') => ({ date, finished: true, title: 'Chest', entries: [{ exerciseId: id, sets: id === 'bench' ? [{ reps: 8, weight: w, done: true }] : [] }] });
+const xctx = { logs: new Map(), workoutDates: new Set() };
+let ev = xpEvents({ sessions: [sess('2026-11-02', 135), sess('2026-11-04', 145), sess('2026-11-06', 140)], exercises: exMap, goals: [], ctx: xctx }, '2026-12-01');
+eq('3 lifting workouts + 1 PR (first log is not a PR)', ev.reduce((a, e) => a + e.xp, 0), 3 * 25 + 40);
+ev = xpEvents({ sessions: [sess('2026-11-02', null, 'tread')], exercises: exMap, goals: [], ctx: xctx }, '2026-12-01');
+eq('cardio-only session = 15', ev[0].xp, 15);
+
+const gl = new Map([['s:2026-11-15', 1], ['s:2026-11-16', 1], ['s:2026-11-17', 1]]);
+const supps = { id: 's', name: 'Supps', type: 'check', perWeek: 3 };
+ev = xpEvents({ sessions: [], exercises: exMap, goals: [supps], ctx: { logs: gl, workoutDates: new Set() } }, '2026-12-01');
+eq('3 goal days + weekly target = 80', ev.reduce((a, e) => a + e.xp, 0), 3 * 10 + 50);
+const cig = { id: 'c', name: 'Track', type: 'limit', target: null, perWeek: 7 };
+ev = xpEvents({ sessions: [], exercises: exMap, goals: [cig], ctx: { logs: new Map([['c:2026-11-15', 3]]), workoutDates: new Set() } }, '2026-12-01');
+eq('tracking-only limit goal earns nothing', ev.length, 0);
+
+const sum = xpSummary({ sessions: [sess('2026-11-02', 135), sess('2026-12-02', 145)], exercises: exMap, goals: [], ctx: xctx },
+  [{ cost: 30 }], '2026-12-01', '2026-12-03');
+eq('points only since pointsStart, minus spending', [sum.total, sum.points], [25 + 25 + 40, 25 + 40 - 30]);
 
 out.insertAdjacentHTML('afterbegin', `<h3 class="${failed ? 'fail' : 'pass'}" id="summary">${passed} passed, ${failed} failed</h3>`);
 </script>

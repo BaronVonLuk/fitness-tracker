@@ -42,11 +42,29 @@ Each lift has: **rep range** (min–max), **working sets**, and a **weight jump*
 Default ranges: heavy compounds 4–7 / 5–8, presses & rows 7–12, arms 8–12, small shoulder moves 12–20, calves 10–15.
 
 ## Rewards (Phase 2) — both styles, revisit if one feels flat
-- XP + levels for completed goals, workouts, and PRs (bonus XP for a new top weight).
-- Points shop: you set real-world rewards and their prices.
+XP is **calculated from your data**, never stored, so it can't drift between devices and edits/backfills just work.
+| Earns | XP |
+|---|---|
+| Goal hit for a day | +10 |
+| Weekly target met (per goal, per week) | +50 |
+| Lifting workout logged | +25 (cardio/activity-only session +15) |
+| New top working weight on a lift (not the first time you log it) | +40 |
+- A **limit goal with no limit set** is tracking-only and earns nothing.
+- Archived goals keep the XP they earned.
+- **Levels**: level L → L+1 costs 100 + 50·(L−1) XP. A title every 5 levels.
+- **Imported sheet history counts toward XP/level** (your starting level), but **not toward points**.
+- **Points** = XP earned since Phase 2 started (`pointsStart`, set once) − points spent. Spending never lowers XP or level.
+- **Shop**: you create rewards (name, icon, price). Buying one records a purchase; purchases can be undone.
+
+## Rest timer (Phase 2)
+- Starts automatically when a set is checked off. Default rest: 150 s if the lift's min reps ≤ 7 (bench, deadlift, squat…), 60 s if min reps ≥ 12,
+  otherwise 90 s; warm-ups 45 s. Each exercise can override it.
+- Vibrates + beeps when done (only while the app is open — phones don't let web apps buzz from the background).
+- The screen stays on during a workout.
 
 ## Phases
-- **Phase 1 (now)**: goals + weekly targets/streaks, workout logger with templates + progression, calendar, per-lift progress, sheet history import, backup export.
+- **Phase 1 (built)**: goals + weekly targets/streaks, workout logger with templates + progression, calendar, per-lift progress, sheet history import, backup export.
 - **Phase 1b (built)**: Supabase sync phone ↔ PC.
-- **Phase 2**: XP/levels, rewards shop, rest timer, daily reminder notification.
+- **Phase 2 (building)**: XP/levels, rewards shop, rest timer.
+- **Phase 2b**: daily reminder notification (needs a small Supabase push function; only if forgetting to log turns out to be a problem).
 - **Later**: nutrition beyond yes/no or a single number, body weight trend.

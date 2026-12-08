@@ -256,3 +256,43 @@ input[type=checkbox] { width: 22px; min-height: 22px; height: 22px; accent-color
   .cal-cell { min-height: 92px; }
   .cal-tag { font-size: .72rem; }
 }
+
+/* ---------- Phase 2: XP, rewards, rest timer ---------- */
+.level-card {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius);
+  background: linear-gradient(135deg, #241a3a, #1b2233); border: 1px solid #3a3157; color: var(--text);
+}
+.level-badge {
+  width: 54px; height: 54px; border-radius: 14px; flex-shrink: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; background: linear-gradient(160deg, #c58cff, #7b5cff); color: #12081f;
+  box-shadow: 0 0 0 3px rgba(197, 140, 255, .18);
+}
+.level-num { font-size: 1.35rem; font-weight: 900; line-height: 1; }
+.level-lbl { font-size: .6rem; font-weight: 800; letter-spacing: .1em; }
+.level-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.level-card.compact .level-badge { width: 46px; height: 46px; }
+.points-pill { font-size: .82rem; font-weight: 800; color: var(--accent-2); background: rgba(255, 176, 32, .12); padding: 2px 8px; border-radius: 999px; }
+.xp-track { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.xp-track.thin { height: 5px; margin: 5px 0 3px; }
+.xp-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #7b5cff, #c58cff); transition: width .4s ease; }
+.xp-fill.ready { background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+.xp-gain { text-align: center; font-size: 1.6rem; font-weight: 900; color: #c58cff; animation: pop .5s ease-out; }
+.reward { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.reward:last-child { border-bottom: 0; }
+.reward-body { color: var(--text); min-width: 0; }
+.earn-grid { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin-bottom: 6px; }
+.earn-grid b { color: #c58cff; }
+
+.rest-bar {
+  position: fixed; left: 8px; right: 8px; z-index: 20; bottom: calc(var(--nav-h) + 8px + env(safe-area-inset-bottom));
+  display: none; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; border-radius: 14px;
+  border: 1px solid var(--line); overflow: hidden; max-width: 620px; margin: 0 auto;
+  background: linear-gradient(90deg, #1d3550 var(--pct, 100%), #1a1e26 var(--pct, 100%));
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .45);
+}
+.rest-bar.show { display: flex; }
+.rest-bar.done { background: var(--good); color: #04140b; border-color: var(--good); animation: pop .4s ease-out; }
+.rest-label { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--blue); }
+.rest-time { flex: 1; font-size: 1.35rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.rest-bar .btn.small { min-height: 34px; padding: 4px 10px; }
+.toast { bottom: calc(var(--nav-h) + 76px + env(safe-area-inset-bottom)); }

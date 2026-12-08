@@ -1,4 +1,5 @@
-import { h } from '../ui.js';
+import { h, toast } from '../ui.js';
+import { XP } from '../xp.js';
 import { dayValue, daySuccess, weekStatus, streaks, describeGoal } from '../goals.js';
 import { setGoalValue } from '../store.js';
 import { todayKey, DAY_SHORT } from '../dates.js';
@@ -14,6 +15,12 @@ export function goalRow(goal, date, ctx, onChange) {
   const write = async (v) => {
     await setGoalValue(goal.id, date, v);
     if (navigator.vibrate) navigator.vibrate(12);
+    const nowOk = daySuccess(goal, v);
+    const earns = !(goal.type === 'limit' && (goal.target === null || goal.target === undefined || goal.target === ''));
+    if (earns && nowOk && !ok) {
+      const weekly = week.done + 1 === week.target;
+      toast(weekly ? `+${XP.goalDay + XP.weekTarget} XP · weekly target hit! 🔥` : `+${XP.goalDay} XP`, 'good');
+    }
     onChange();
   };
 

@@ -20,6 +20,7 @@ export async function renderSettings(root) {
     header('Settings'),
     h('main', { class: 'page' },
       h('section', { class: 'card' },
+        h('a', { class: 'list-row', href: '#/rewards' }, h('span', {}, '🏆 Rewards & XP'), h('span', { class: 'muted' }, '›')),
         h('a', { class: 'list-row', href: '#/settings/goals' }, h('span', {}, '🎯 Goals'), h('span', { class: 'muted' }, '›')),
         h('a', { class: 'list-row', href: '#/settings/templates' }, h('span', {}, '📋 Workout templates'), h('span', { class: 'muted' }, '›')),
         h('a', { class: 'list-row', href: '#/progress' }, h('span', {}, '🏋️ Exercises & rep ranges'), h('span', { class: 'muted' }, '›'))),
@@ -64,7 +65,7 @@ export async function renderSettings(root) {
           await db.wipe(); location.hash = '#/today'; location.reload();
         },
       }, 'Erase all data'),
-      h('p', { class: 'muted small center' }, 'Fitness Tracker · Phase 1')));
+      h('p', { class: 'muted small center' }, 'Fitness Tracker · Phase 2')));
 }
 
 async function exportBackup() {

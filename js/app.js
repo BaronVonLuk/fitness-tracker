@@ -6,6 +6,8 @@ import { renderCalendar, renderDay } from './views/calendar.js';
 import { renderProgressList, renderProgressDetail } from './views/progress.js';
 import { renderSettings, renderGoals, renderTemplates, renderSync } from './views/settings.js';
 import { startAutoSync, onSynced } from './sync.js';
+import { renderRewards } from './views/rewards.js';
+import { run as restoreRestTimer } from './rest.js';
 
 const root = document.getElementById('view');
 const nav = document.getElementById('nav');
@@ -28,6 +30,7 @@ async function route() {
       case 'session': await renderSession(root); break;
       case 'calendar': await renderCalendar(root, b); break;
       case 'day': await renderDay(root, b); break;
+      case 'rewards': await renderRewards(root); break;
       case 'progress': b ? await renderProgressDetail(root, decodeURIComponent(b)) : await renderProgressList(root); break;
       case 'settings':
         if (b === 'goals') await renderGoals(root);
@@ -67,6 +70,7 @@ async function boot() {
     if (pulled && !busy) route();
   });
   startAutoSync();
+  restoreRestTimer();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('SW failed', e));
   }

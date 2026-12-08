@@ -1,0 +1,92 @@
+// XP, levels and points. Pure functions: everything is derived from logged data, nothing is stored,
+// so XP can't drift between devices and backfilling an old day just works.
+
+import { daySuccess, weekStatus } from './goals.js';
+import { weekStart, addDays, todayKey } from './dates.js';
+import { topWeight, fmtW } from './progression.js';
+
+export const XP = { goalDay: 10, weekTarget: 50, workout: 25, cardio: 15, pr: 40 };
+
+const TITLES = ['Rookie', 'Regular', 'Grinder', 'Iron', 'Steel', 'Machine', 'Beast', 'Titan', 'Legend', 'Mythic'];
+
+/** XP needed to go from `level` to `level + 1`. */
+export const levelCost = (level) => 100 + 50 * (level - 1);
+
+export function levelFor(xp) {
+  let level = 1; let left = xp;
+  while (left >= levelCost(level)) { left -= levelCost(level); level++; }
+  const title = TITLES[Math.min(TITLES.length - 1, Math.floor((level - 1) / 5))];
+  return { level, into: left, need: levelCost(level), title, xp };
+}
+
+const earnsXp = (g) => !(g.type === 'limit' && (g.target === null || g.target === undefined || g.target === ''));
+
+/**
+ * All XP events, oldest first: [{ date, xp, kind, label }]
+ * data: { sessions, exercises: Map, goals (incl. archived), ctx: { logs, workoutDates } }
+ */
+export function xpEvents({ sessions, exercises, goals, ctx }, today = todayKey()) {
+  const events = [];
+
+  // Workouts and new top weights, in date order.
+  const done = sessions.filter((s) => s.finished && !s.deleted && s.date <= today)
+    .sort((a, b) => (a.date + (a.startedAt || '')).localeCompare(b.date + (b.startedAt || '')));
+  const best = new Map();
+  for (const s of done) {
+    const lifting = (s.entries || []).some((e) => exercises.get(e.exerciseId)?.kind === 'weight');
+    events.push({ date: s.date, xp: lifting ? XP.workout : XP.cardio, kind: 'workout', label: `Workout: ${s.title || 'Workout'}` });
+    for (const e of s.entries || []) {
+      const ex = exercises.get(e.exerciseId);
+      if (ex?.kind !== 'weight') continue;
+      const w = topWeight(e);
+      if (w == null) continue;
+      const prev = best.get(e.exerciseId);
+      if (prev !== undefined && w > prev) {
+        events.push({ date: s.date, xp: XP.pr, kind: 'pr', label: `New top weight: ${ex.name} ${fmtW(w)}` });
+      }
+      if (prev === undefined || w > prev) best.set(e.exerciseId, w);
+    }
+  }
+
+  // Goal days and weekly targets.
+  const datesByGoal = new Map();
+  for (const key of ctx.logs.keys()) {
+    const i = key.lastIndexOf(':');
+    const gid = key.slice(0, i); const date = key.slice(i + 1);
+    if (!datesByGoal.has(gid)) datesByGoal.set(gid, new Set());
+    datesByGoal.get(gid).add(date);
+  }
+  for (const g of goals) {
+    if (g.deleted || !earnsXp(g)) continue;
+    const dates = new Set(datesByGoal.get(g.id) || []);
+    if (g.auto === 'workout') ctx.workoutDates.forEach((d) => dates.add(d));
+    const weeks = new Set();
+    for (const d of dates) {
+      if (d > today) continue;
+      const val = g.auto === 'workout' && ctx.workoutDates.has(d) ? 1 : ctx.logs.get(`${g.id}:${d}`);
+      if (daySuccess(g, val)) {
+        events.push({ date: d, xp: XP.goalDay, kind: 'goal', label: g.name });
+        weeks.add(weekStart(d));
+      }
+    }
+    for (const w of weeks) {
+      if (weekStatus(g, w, ctx).met) {
+        const end = addDays(w, 6);
+        events.push({ date: end > today ? today : end, xp: XP.weekTarget, kind: 'week', label: `Weekly target: ${g.name}` });
+      }
+    }
+  }
+
+  return events.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Everything the UI needs. purchases: [{ cost }], pointsStart: 'YYYY-MM-DD' */
+export function xpSummary(data, purchases, pointsStart, today = todayKey()) {
+  const events = xpEvents(data, today);
+  const total = events.reduce((a, e) => a + e.xp, 0);
+  const earned = events.filter((e) => e.date >= pointsStart).reduce((a, e) => a + e.xp, 0);
+  const spent = purchases.filter((p) => !p.deleted).reduce((a, p) => a + Number(p.cost || 0), 0);
+  const ws = weekStart(today);
+  const thisWeek = events.filter((e) => e.date >= ws).reduce((a, e) => a + e.xp, 0);
+  return { events, total, level: levelFor(total), points: earned - spent, earned, spent, thisWeek };
+}

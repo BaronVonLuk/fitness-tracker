@@ -8,8 +8,8 @@ import * as db from './db.js';
 
 const CFG_KEY = 'sync.config';   // { url, key }       — the project URL and its public (anon) key
 const AUTH_KEY = 'sync.auth';    // { access_token, refresh_token, expires_at, email }
-const LOCAL_META = new Set(['seeded', 'activeSession', 'lastPushAt', 'syncCursor', 'lastSyncAt', 'lastBackup', 'lastSyncError']);
-const SYNC_STORES = ['exercises', 'templates', 'sessions', 'goals', 'goalLogs', 'meta'];
+const LOCAL_META = new Set(['seeded', 'activeSession', 'lastPushAt', 'syncCursor', 'lastSyncAt', 'lastBackup', 'lastSyncError', 'seenLevel']);
+const SYNC_STORES = ['exercises', 'templates', 'sessions', 'goals', 'goalLogs', 'meta', 'rewards', 'purchases'];
 const PULL_OVERLAP_MS = 5000;
 
 let running = null;

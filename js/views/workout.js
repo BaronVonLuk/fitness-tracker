@@ -5,6 +5,8 @@ import {
 } from '../store.js';
 import { suggest, fmtSets, fmtTarget, isWeightPR, workingSets, fmtW } from '../progression.js';
 import { todayKey, pretty } from '../dates.js';
+import { XP } from '../xp.js';
+import { startRest, stopRest, restFor, keepAwake } from '../rest.js';
 
 const STATUS = {
   new: { icon: '✦', label: 'New lift' },
@@ -150,7 +152,13 @@ export async function renderSession(root) {
       numberInput(s.reps, (v) => { s.reps = v; save(); }, { 'aria-label': 'Reps' }),
       h('button', {
         class: `check ${s.done ? 'on' : ''}`, 'aria-label': 'Set done',
-        onclick: () => { s.done = !s.done; save(); draw(); if (s.done && navigator.vibrate) navigator.vibrate(15); },
+        onclick: () => {
+          s.done = !s.done; save(); draw();
+          if (s.done) {
+            if (navigator.vibrate) navigator.vibrate(15);
+            startRest(restFor(exercises.get(entry.exerciseId), s.warmup));
+          }
+        },
       }, '✓'));
   }
 
@@ -197,6 +205,7 @@ export async function renderSession(root) {
       const yes = await confirmBox(`${unchecked.length} set${unchecked.length > 1 ? 's are' : ' is'} not checked off. Count ${unchecked.length > 1 ? 'them' : 'it'} as done?`, 'Count them');
       if (yes) unchecked.forEach((s) => { s.done = true; });
     }
+    stopRest();
     session.finished = true;
     session.finishedAt = new Date().toISOString();
     await saveNow();
@@ -211,9 +220,12 @@ export async function renderSession(root) {
       volume += ws.reduce((a, s) => a + Number(s.weight) * Number(s.reps), 0);
       if (isWeightPR(e, histories.get(e.exerciseId) || [])) prs.push(exercises.get(e.exerciseId)?.name);
     }
+    const lifting = session.entries.some((e) => exercises.get(e.exerciseId)?.kind === 'weight');
+    const gained = (lifting ? XP.workout : XP.cardio) + prs.length * XP.pr;
     await modal((close) => [
       h('div', { class: 'celebrate' }, prs.length ? '🏆' : '💪'),
       h('h2', { class: 'center' }, 'Workout logged'),
+      h('div', { class: 'xp-gain' }, `+${gained} XP`),
       h('p', { class: 'center muted' }, `${sets} working sets · ${Math.round(volume).toLocaleString()} lb moved`),
       prs.length ? h('div', { class: 'pr-list' }, h('b', {}, 'New top weight:'), prs.map((n) => h('div', {}, `🏆 ${n}`))) : null,
       h('button', { class: 'btn primary wide', onclick: () => close() }, 'Nice'),
@@ -223,10 +235,15 @@ export async function renderSession(root) {
 
   async function discard() {
     if (!(await confirmBox('Discard this workout? Nothing from it will be saved.', 'Discard', true))) return;
+    stopRest();
     await db.remove('sessions', session.id);
     await db.setMeta('activeSession', null);
     location.hash = '#/workout';
   }
+
+  keepAwake(true);
+  const leave = () => { if (!location.hash.startsWith('#/session')) { keepAwake(false); window.removeEventListener('hashchange', leave); } };
+  window.addEventListener('hashchange', leave);
 
   draw();
   mount(root,
@@ -286,13 +303,15 @@ export async function createExercise(name, existing) {
     const sets = numberInput(ex.sets, (v) => { ex.sets = v; });
     const inc = numberInput(ex.increment, (v) => { ex.increment = v; }, { step: '0.5' });
     const steps = h('input', { value: (ex.steps || []).join(', '), placeholder: 'e.g. 35, 44, 53 (optional)' });
+    const rest = numberInput(ex.rest, (v) => { ex.rest = v || undefined; }, { placeholder: `auto (${restFor({ ...ex, rest: undefined })} s)` });
     const weightFields = h('div', {},
       h('div', { class: 'grid2' },
         h('label', { class: 'field' }, 'Min reps', repMin),
         h('label', { class: 'field' }, 'Max reps', repMax),
         h('label', { class: 'field' }, 'Working sets', sets),
         h('label', { class: 'field' }, 'Weight jump (lb)', inc)),
-      h('label', { class: 'field' }, 'Available weights instead of a fixed jump', steps));
+      h('label', { class: 'field' }, 'Available weights instead of a fixed jump', steps),
+      h('label', { class: 'field' }, 'Rest between sets (seconds)', rest));
     function toggle() { weightFields.style.display = kind.value === 'weight' ? '' : 'none'; }
     toggle();
     return [
