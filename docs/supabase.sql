@@ -15,6 +15,10 @@ create table if not exists public.records (
 
 create index if not exists records_user_synced on public.records (user_id, synced_at);
 
+-- Newer Supabase projects don't grant table access to signed-in users automatically.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.records to authenticated;
+
 -- Only you can see and change your own rows.
 alter table public.records enable row level security;
 
