@@ -53,7 +53,8 @@ XP is **calculated from your data**, never stored, so it can't drift between dev
 - Archived goals keep the XP they earned.
 - **Levels**: level L → L+1 costs 100 + 50·(L−1) XP. A title every 5 levels.
 - **Imported sheet history counts toward XP/level** (your starting level), but **not toward points**.
-- **Points** = XP earned since Phase 2 started (`pointsStart`, set once) − points spent. Spending never lowers XP or level.
+- **Fresh start (start date):** XP, level, points and badges count only activity on or after the start date — synced meta `gameStart`, default `GAME_START` = 2026-12-07 in `xp.js` (a code constant, so devices can't disagree before they sync). Settings → "Start fresh from today" moves it later. Older history still drives the calendar, charts, goal streaks and weight suggestions, and still sets the bar for "new top weight" (so the first workout after a reset isn't all PRs). Weekly targets only count days from the start. Purchases dated before the start don't count against points. The level-up and badge "seen" markers store the start date and reset quietly when it changes.
+- **Points** = XP earned since the start date − points spent. Spending never lowers XP or level.
 - **Shop**: you create rewards (name, icon, price). Buying one records a purchase; purchases can be undone.
 - **Reward direction**: no fitness-gear rewards, and no rewards that cost real money until the app has a
   savings/spending tracker (future conversation). Favor time/permission, hobby, social and in-app rewards.

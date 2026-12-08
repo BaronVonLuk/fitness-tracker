@@ -5,19 +5,18 @@ import { EXERCISES, TEMPLATES, GOALS, SPLIT_ORDER } from './seed.js';
 import { todayKey } from './dates.js';
 import { logId } from './goals.js';
 import { suggest } from './progression.js';
-import { xpSummary } from './xp.js';
+import { xpSummary, GAME_START } from './xp.js';
 import { badgeFamilies } from './badges.js';
 
-/** XP, level and points. Points only count from the day Phase 2 started (set once, synced). */
+/** XP, level, points and badges, all counted from the start date (synced meta 'gameStart', default GAME_START). */
 export async function xpState() {
-  let pointsStart = await db.getMeta('pointsStart', null);
-  if (!pointsStart) { pointsStart = todayKey(); await db.setMeta('pointsStart', pointsStart); }
+  const start = await db.getMeta('gameStart', GAME_START);
   const [sessions, exercises, goals, ctx, purchases] = await Promise.all([
     db.all('sessions'), exerciseMap(), db.all('goals'), goalContext(), db.all('purchases'),
   ]);
   const data = { sessions, exercises, goals, ctx };
-  const sum = xpSummary(data, purchases, pointsStart);
-  return { ...sum, badges: badgeFamilies({ ...data, events: sum.events }) };
+  const sum = xpSummary(data, purchases, start);
+  return { ...sum, badges: badgeFamilies({ ...data, events: sum.events }, todayKey(), start) };
 }
 
 export async function ensureSeeded() {

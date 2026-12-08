@@ -3,7 +3,8 @@ import { h, mount, header, modal, toast, confirmBox, numberInput } from '../ui.j
 import { exerciseMap } from '../store.js';
 import { SPLIT_ORDER } from '../seed.js';
 import { describeGoal } from '../goals.js';
-import { todayKey } from '../dates.js';
+import { todayKey, pretty } from '../dates.js';
+import { GAME_START } from '../xp.js';
 import { pickExercise } from './workout.js';
 import { importSheetHistory } from '../importer.js';
 import * as sync from '../sync.js';
@@ -14,6 +15,7 @@ export async function renderSettings(root) {
   const st = sync.status();
   const lastSync = await db.getMeta('lastSyncAt', null);
   const syncErr = await db.getMeta('lastSyncError', null);
+  const gameStart = await db.getMeta('gameStart', GAME_START);
   // The sheet import file only exists on the PC copy (it's personal data, never deployed).
   const hasSheetFile = await fetch('data/history.json', { method: 'HEAD', cache: 'no-store' }).then((r) => r.ok).catch(() => false);
   mount(root,
@@ -31,6 +33,16 @@ export async function renderSettings(root) {
             !st.configured ? 'Not set up' : !st.signedIn ? 'Not signed in'
               : syncErr ? `Problem: ${syncErr}` : `On · ${st.email}${lastSync ? ` · synced ${ago(lastSync)}` : ''}`)),
         h('span', { class: 'muted' }, '›')),
+      h('section', { class: 'card' },
+        h('h3', {}, 'XP & badges start date'),
+        h('p', { class: 'muted small' }, `XP, level, points and badges count from ${pretty(gameStart, { month: 'short', day: 'numeric', year: 'numeric' })}. `,
+          'Older history still feeds the calendar, charts and weight suggestions.'),
+        gameStart < todayKey() ? h('button', { class: 'btn ghost', onclick: async () => {
+          if (!(await confirmBox('Start XP, points and badges over from today? Your workouts and goal history stay; only the scoring resets.', 'Start fresh', true))) return;
+          await db.setMeta('gameStart', todayKey());
+          toast('Fresh start: counting from today');
+          renderSettings(root);
+        } }, 'Start fresh from today') : null),
       h('section', { class: 'card' },
         h('h3', {}, 'Your data'),
         h('p', { class: 'muted small' }, 'Everything is stored on this device. Until phone ↔ PC sync is added, export a backup now and then. ',

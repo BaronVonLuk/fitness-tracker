@@ -1,11 +1,12 @@
 // Badge cabinet: free achievements, calculated from logged data (nothing stored except which ones you've seen).
+// Only activity on or after the start date counts, same as XP.
 // Each family is a running number over time (workouts logged, best bench, ...) plus tier thresholds,
 // so every badge knows the date it was earned and how close the next one is.
 
 import { weekStart, addDays, todayKey } from './dates.js';
 import { weekStatus } from './goals.js';
 import { topWeight, workingSets } from './progression.js';
-import { levelFor } from './xp.js';
+import { levelFor, ctxSince } from './xp.js';
 
 export const TIER_NAMES = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Master', 'Legend', 'Mythic'];
 
@@ -33,7 +34,7 @@ function* weeks(from, today) {
 }
 
 function families(d) {
-  const { sessions, exercises, goals, ctx, events, today } = d;
+  const { sessions, exercises, goals, ctx, events, today, start } = d;
   const isLift = (s) => (s.entries || []).some((e) => exercises.get(e.exerciseId)?.kind === 'weight');
   const lifts = sessions.filter(isLift);
   const first = sessions[0]?.date;
@@ -62,7 +63,7 @@ function families(d) {
     const starts = active.map((g) => g.startDate).filter(Boolean).sort();
     if (!starts.length) return [];
     const items = [];
-    for (const w of weeks(starts[0], today)) {
+    for (const w of weeks(start > starts[0] ? start : starts[0], today)) {
       const end = addDays(w, 6);
       const gs = active.filter((g) => !g.startDate || weekStart(g.startDate) <= w);
       if (gs.length && gs.every((g) => weekStatus(g, w, ctx).met)) items.push({ date: end > today ? today : end, inc: 1 });
@@ -135,11 +136,11 @@ function families(d) {
  * data: { sessions, exercises: Map, goals, ctx, events (from xpEvents) }
  * Returns [{ id, icon, name, unit, fmt, value, tiers: [{ key, threshold, label, earnedOn }], earned, next }]
  */
-export function badgeFamilies(data, today = todayKey()) {
-  const sessions = data.sessions.filter((s) => s.finished && !s.deleted && s.date <= today)
+export function badgeFamilies(data, today = todayKey(), start = '') {
+  const sessions = data.sessions.filter((s) => s.finished && !s.deleted && s.date <= today && s.date >= start)
     .sort((a, b) => (a.date + (a.startedAt || '')).localeCompare(b.date + (b.startedAt || '')));
-  const events = data.events.filter((e) => e.date <= today);
-  return families({ ...data, sessions, events, today }).map((f) => {
+  const events = data.events.filter((e) => e.date <= today && e.date >= start);
+  return families({ ...data, sessions, events, today, start, ctx: ctxSince(data.ctx, start) }).map((f) => {
     const series = f.series();
     const value = series.length ? series[series.length - 1].value : 0;
     const tiers = f.t.map((threshold, i) => ({

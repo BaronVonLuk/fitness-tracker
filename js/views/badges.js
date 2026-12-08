@@ -27,7 +27,7 @@ export async function renderBadges(root) {
     h('main', { class: 'page' },
       h('section', { class: 'card center' },
         h('div', { class: 'stat-num big-num' }, `${earned} / ${total}`),
-        h('div', { class: 'muted small' }, 'badges earned · free, just for doing the work'),
+        h('div', { class: 'muted small' }, `badges earned since ${pretty(state.start, { month: 'short', day: 'numeric', year: 'numeric' })} · free, just for doing the work`),
         h('div', { class: 'xp-track', style: { marginTop: '10px' } }, h('div', { class: 'xp-fill ready', style: { width: `${Math.round((earned / total) * 100)}%` } }))),
       recent.length ? h('section', { class: 'card' },
         h('h3', {}, 'Latest'),
@@ -46,7 +46,7 @@ export async function renderBadges(root) {
               h('div', { class: 'muted small' }, `${f.fmt(f.value)} / ${f.fmt(f.next.threshold)} ${f.unit} · next: ${f.next.label}`)]
             : h('div', { class: 'small up' }, `All tiers earned · ${f.fmt(f.value)} ${f.unit}`));
       })));
-  await db.setMeta('seenBadges', earnedKeys(fams));
+  await db.setMeta('seenBadges', { start: state.start, keys: earnedKeys(fams) });
 }
 
 function familyDetail(f) {
@@ -61,26 +61,18 @@ function familyDetail(f) {
   ]);
 }
 
-/** Popup for badges earned since last time. First run: one summary instead of dozens of popups. */
+/** Popup for badges earned since last time. The seen list is tied to the start date, so a fresh start resets it quietly. */
 export async function celebrateBadges(state) {
   const keys = earnedKeys(state.badges);
   const seen = await db.getMeta('seenBadges', null);
-  if (seen === null) {
-    await db.setMeta('seenBadges', keys);
-    if (!keys.length) return;
-    await modal((close) => [
-      h('div', { class: 'celebrate' }, '🏅'),
-      h('h2', { class: 'center' }, 'Badge cabinet unlocked'),
-      h('p', { class: 'center' }, `Your history already earned you ${keys.length} badges. Every family has more tiers to chase.`),
-      h('a', { class: 'btn primary wide', href: '#/badges', onclick: () => close() }, 'See my badges'),
-      h('button', { class: 'btn ghost wide', onclick: () => close() }, 'Later'),
-    ]);
+  if (!seen || !Array.isArray(seen.keys) || seen.start !== state.start) {
+    await db.setMeta('seenBadges', { start: state.start, keys });
     return;
   }
-  const seenSet = new Set(seen);
+  const seenSet = new Set(seen.keys);
   const fresh = state.badges.flatMap((f) => f.tiers.map((t, i) => ({ f, t, i })).filter(({ t }) => t.earnedOn && !seenSet.has(t.key)));
   if (!fresh.length) return;
-  await db.setMeta('seenBadges', keys);
+  await db.setMeta('seenBadges', { start: state.start, keys });
   await modal((close) => [
     h('div', { class: 'celebrate' }, fresh.length === 1 ? fresh[0].f.icon : '🏅'),
     h('h2', { class: 'center' }, fresh.length === 1 ? 'Badge earned!' : `${fresh.length} badges earned!`),

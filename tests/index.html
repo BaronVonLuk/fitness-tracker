@@ -138,8 +138,14 @@ ev = xpEvents({ sessions: [], exercises: exMap, goals: [cig], ctx: { logs: new M
 eq('tracking-only limit goal earns nothing', ev.length, 0);
 
 const sum = xpSummary({ sessions: [sess('2026-11-02', 135), sess('2026-12-02', 145)], exercises: exMap, goals: [], ctx: xctx },
-  [{ cost: 30 }], '2026-12-01', '2026-12-03');
-eq('points only since pointsStart, minus spending', [sum.total, sum.points], [25 + 25 + 40, 25 + 40 - 30]);
+  [{ cost: 30, date: '2026-12-02' }, { cost: 500, date: '2026-11-03' }], '2026-12-01', '2026-12-03');
+eq('XP and points only since start; older sessions still set the PR bar', [sum.total, sum.points, sum.level.level], [25 + 40, 25 + 40 - 30, 1]);
+{
+  const g = { id: 's', name: 'Supps', type: 'check', perWeek: 3 };
+  // Week of Nov 15: Sun/Mon before the start, Tue after → only 1 goal day and no weekly target.
+  const e2 = xpEvents({ sessions: [], exercises: exMap, goals: [g], ctx: { logs: gl, workoutDates: new Set() } }, '2026-12-01', '2026-11-17');
+  eq('goal days before the start earn nothing, and do not complete a week', e2.map((e) => e.kind), ['goal']);
+}
 
 // Badges
 {
@@ -163,6 +169,10 @@ eq('points only since pointsStart, minus spending', [sum.total, sum.points], [25
   eq('leg day counted', F('legs').value, 1);
   eq('lift streak: one 4-day week', F('lift-streak').value, 1);
   eq('earned keys are stable ids', earnedKeys(fams).includes('bench:225'), true);
+  const fresh = badgeFamilies({ ...data, events: xpEvents(data, '2026-12-01', '2026-11-01') }, '2026-12-01', '2026-11-01');
+  const G = (id) => fresh.find((f) => f.id === id);
+  eq('fresh start: only sessions from the start count toward badges',
+    [G('workouts').value, G('bench').value, G('full-split').value, G('comeback').value, G('prs').value], [1, 135, 0, 0, 0]);
 }
 
 out.insertAdjacentHTML('afterbegin', `<h3 class="${failed ? 'fail' : 'pass'}" id="summary">${passed} passed, ${failed} failed</h3>`);

@@ -55,18 +55,18 @@ export async function renderToday(root) {
   await celebrateBadges(xp);
 }
 
-/** Level-up popup. The first time, it introduces your starting level from past history instead. */
+/** Level-up popup. Tied to the start date: after a fresh start the marker resets quietly at level 1. */
 async function celebrateLevel(xp) {
   const seen = await db.getMeta('seenLevel', null);
   const lvl = xp.level.level;
-  if (seen !== null && lvl <= seen) return;
-  await db.setMeta('seenLevel', lvl, { silent: true });
+  const mark = { start: xp.start, level: lvl };
+  if (!seen || typeof seen !== 'object' || seen.start !== xp.start) { await db.setMeta('seenLevel', mark, { silent: true }); return; }
+  if (lvl <= seen.level) return;
+  await db.setMeta('seenLevel', mark, { silent: true });
   await modal((close) => [
-    h('div', { class: 'celebrate' }, seen === null ? '⭐' : '🎉'),
-    h('h2', { class: 'center' }, seen === null ? `You start at level ${lvl}` : `Level ${lvl}!`),
-    h('p', { class: 'center' }, seen === null
-      ? `Your logged history is worth ${xp.total.toLocaleString()} XP: rank "${xp.level.title}". From now on every goal and workout also earns points for the rewards shop.`
-      : `Rank: ${xp.level.title}. ${xp.level.need} XP to the next level.`),
-    h('button', { class: 'btn primary wide', onclick: () => close() }, seen === null ? "Let's go" : 'Keep it up'),
+    h('div', { class: 'celebrate' }, '🎉'),
+    h('h2', { class: 'center' }, `Level ${lvl}!`),
+    h('p', { class: 'center' }, `Rank: ${xp.level.title}. ${xp.level.need} XP to the next level.`),
+    h('button', { class: 'btn primary wide', onclick: () => close() }, 'Keep it up'),
   ]);
 }

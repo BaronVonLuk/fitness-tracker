@@ -1,5 +1,6 @@
 // XP, levels and points. Pure functions: everything is derived from logged data, nothing is stored,
 // so XP can't drift between devices and backfilling an old day just works.
+// Only activity on or after the start date counts (older history stays for charts and progression).
 
 import { daySuccess, weekStatus } from './goals.js';
 import { weekStart, addDays, todayKey } from './dates.js';
@@ -19,29 +20,42 @@ export function levelFor(xp) {
   return { level, into: left, need: levelCost(level), title, xp };
 }
 
+/** Default start date for XP, points and badges (the fresh start). Settings can move it to a later day. */
+export const GAME_START = '2026-12-07';
+
+/** Goal logs and workout days from `start` on, so weekly targets only count days after the start. */
+export function ctxSince(ctx, start) {
+  if (!start) return ctx;
+  const logs = new Map([...ctx.logs].filter(([k]) => k.slice(k.lastIndexOf(':') + 1) >= start));
+  return { ...ctx, logs, workoutDates: new Set([...ctx.workoutDates].filter((d) => d >= start)) };
+}
+
 const earnsXp = (g) => !(g.type === 'limit' && (g.target === null || g.target === undefined || g.target === ''));
 
 /**
  * All XP events, oldest first: [{ date, xp, kind, label }]
  * data: { sessions, exercises: Map, goals (incl. archived), ctx: { logs, workoutDates } }
  */
-export function xpEvents({ sessions, exercises, goals, ctx }, today = todayKey()) {
+export function xpEvents({ sessions, exercises, goals, ctx: fullCtx }, today = todayKey(), start = '') {
   const events = [];
+  const ctx = ctxSince(fullCtx, start);
 
   // Workouts and new top weights, in date order.
   const done = sessions.filter((s) => s.finished && !s.deleted && s.date <= today)
     .sort((a, b) => (a.date + (a.startedAt || '')).localeCompare(b.date + (b.startedAt || '')));
   const best = new Map();
   for (const s of done) {
+    // Sessions before the start still set the bar for "new top weight", they just earn nothing.
+    const counts = s.date >= start;
     const lifting = (s.entries || []).some((e) => exercises.get(e.exerciseId)?.kind === 'weight');
-    events.push({ date: s.date, xp: lifting ? XP.workout : XP.cardio, kind: 'workout', label: `Workout: ${s.title || 'Workout'}` });
+    if (counts) events.push({ date: s.date, xp: lifting ? XP.workout : XP.cardio, kind: 'workout', label: `Workout: ${s.title || 'Workout'}` });
     for (const e of s.entries || []) {
       const ex = exercises.get(e.exerciseId);
       if (ex?.kind !== 'weight') continue;
       const w = topWeight(e);
       if (w == null) continue;
       const prev = best.get(e.exerciseId);
-      if (prev !== undefined && w > prev) {
+      if (counts && prev !== undefined && w > prev) {
         events.push({ date: s.date, xp: XP.pr, kind: 'pr', label: `New top weight: ${ex.name} ${fmtW(w)}` });
       }
       if (prev === undefined || w > prev) best.set(e.exerciseId, w);
@@ -62,7 +76,7 @@ export function xpEvents({ sessions, exercises, goals, ctx }, today = todayKey()
     if (g.auto === 'workout') ctx.workoutDates.forEach((d) => dates.add(d));
     const weeks = new Set();
     for (const d of dates) {
-      if (d > today) continue;
+      if (d > today || d < start) continue;
       const val = g.auto === 'workout' && ctx.workoutDates.has(d) ? 1 : ctx.logs.get(`${g.id}:${d}`);
       if (daySuccess(g, val)) {
         events.push({ date: d, xp: XP.goalDay, kind: 'goal', label: g.name });
@@ -80,13 +94,13 @@ export function xpEvents({ sessions, exercises, goals, ctx }, today = todayKey()
   return events.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** Everything the UI needs. purchases: [{ cost }], pointsStart: 'YYYY-MM-DD' */
-export function xpSummary(data, purchases, pointsStart, today = todayKey()) {
-  const events = xpEvents(data, today);
+/** Everything the UI needs. purchases: [{ cost, date }], start: 'YYYY-MM-DD' (XP, level and points all count from here) */
+export function xpSummary(data, purchases, start, today = todayKey()) {
+  const events = xpEvents(data, today, start);
   const total = events.reduce((a, e) => a + e.xp, 0);
-  const earned = events.filter((e) => e.date >= pointsStart).reduce((a, e) => a + e.xp, 0);
-  const spent = purchases.filter((p) => !p.deleted).reduce((a, p) => a + Number(p.cost || 0), 0);
+  const earned = total;
+  const spent = purchases.filter((p) => !p.deleted && (!p.date || p.date >= start)).reduce((a, p) => a + Number(p.cost || 0), 0);
   const ws = weekStart(today);
   const thisWeek = events.filter((e) => e.date >= ws).reduce((a, e) => a + e.xp, 0);
-  return { events, total, level: levelFor(total), points: earned - spent, earned, spent, thisWeek };
+  return { start, events, total, level: levelFor(total), points: earned - spent, earned, spent, thisWeek };
 }
