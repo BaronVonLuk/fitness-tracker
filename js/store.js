@@ -1,0 +1,107 @@
+// App-level data access on top of db.js.
+
+import * as db from './db.js';
+import { EXERCISES, TEMPLATES, GOALS, SPLIT_ORDER } from './seed.js';
+import { todayKey } from './dates.js';
+import { logId } from './goals.js';
+import { suggest } from './progression.js';
+
+export async function ensureSeeded() {
+  if (await db.getMeta('seeded', false)) return;
+  // updatedAt: 1 = "older than anything", so a fresh install never overwrites edits synced from another device.
+  const opts = { silent: true };
+  await db.putMany('exercises', EXERCISES.map((e) => ({ ...e, updatedAt: 1 })), opts);
+  await db.putMany('templates', TEMPLATES.map((t) => ({ ...t, updatedAt: 1 })), opts);
+  await db.putMany('goals', GOALS.map((g) => ({ ...g, startDate: todayKey(), updatedAt: 1 })), opts);
+  await db.setMeta('seeded', true, opts);
+}
+
+export async function exerciseMap() {
+  return new Map((await db.all('exercises')).map((e) => [e.id, e]));
+}
+
+export async function sessionsSorted() {
+  const s = await db.all('sessions');
+  return s.sort((a, b) => (b.date + (b.startedAt || '')).localeCompare(a.date + (a.startedAt || '')));
+}
+
+/** History for one exercise, newest first: [{ date, entry, sessionId }] */
+export async function exerciseHistory(exerciseId, { excludeSessionId } = {}) {
+  const out = [];
+  for (const s of await sessionsSorted()) {
+    if (s.id === excludeSessionId || !s.finished) continue;
+    for (const entry of s.entries || []) {
+      if (entry.exerciseId === exerciseId) out.push({ date: s.date, entry, sessionId: s.id });
+    }
+  }
+  return out;
+}
+
+export async function goalContext() {
+  const logs = new Map((await db.all('goalLogs')).map((l) => [logId(l.goalId, l.date), l.value]));
+  // A "workout" for the Lift goal = a finished session with at least one weights exercise.
+  const exercises = await exerciseMap();
+  const workoutDates = new Set((await db.all('sessions'))
+    .filter((s) => s.finished && (s.entries || []).some((e) => exercises.get(e.exerciseId)?.kind === 'weight'))
+    .map((s) => s.date));
+  return { logs, workoutDates };
+}
+
+export async function activeGoals() {
+  return (await db.all('goals')).filter((g) => !g.archived).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+}
+
+export async function setGoalValue(goalId, date, value) {
+  const id = logId(goalId, date);
+  if (value === null || value === undefined) await db.remove('goalLogs', id);
+  else await db.put('goalLogs', { id, goalId, date, value });
+}
+
+/** Next split in the rotation after the most recent workout. */
+export async function suggestedTemplate() {
+  const templates = (await db.all('templates')).sort((a, b) => a.order - b.order);
+  const last = (await sessionsSorted()).find((s) => s.finished && s.split);
+  if (!last) return templates[0];
+  const nextSplit = SPLIT_ORDER[(SPLIT_ORDER.indexOf(last.split) + 1) % SPLIT_ORDER.length];
+  const sameVenue = last.templateId?.startsWith('home') ? 'home' : 'gym';
+  return templates.find((t) => t.split === nextSplit && t.id.startsWith(sameVenue))
+    || templates.find((t) => t.split === nextSplit) || templates[0];
+}
+
+export async function buildEntry(ex, sessionId) {
+  const entry = { exerciseId: ex.id, sets: [], note: '' };
+  if (ex.kind === 'weight') {
+    const sug = suggest(ex, await exerciseHistory(ex.id, { excludeSessionId: sessionId }));
+    entry.target = { weight: sug.weight, reps: sug.reps };
+    entry.sets = sug.reps.map((r) => ({ reps: r, weight: sug.weight, warmup: false, done: false }));
+  } else if (ex.kind === 'cardio') {
+    entry.cardio = { minutes: null, miles: null, calories: null };
+  } else {
+    entry.note = ex.defaultNote || '';
+    entry.done = false;
+  }
+  return entry;
+}
+
+export async function startSession(template, date = todayKey()) {
+  const exercises = await exerciseMap();
+  const session = {
+    id: db.uuid(), date, startedAt: new Date().toISOString(), finished: false,
+    templateId: template?.id || null, split: template?.split || null,
+    title: template ? template.split : 'Workout', entries: [], note: '',
+  };
+  for (const id of template?.exerciseIds || []) {
+    const ex = exercises.get(id);
+    if (ex) session.entries.push(await buildEntry(ex, session.id));
+  }
+  await db.put('sessions', session);
+  await db.setMeta('activeSession', session.id);
+  return session;
+}
+
+export async function activeSession() {
+  const id = await db.getMeta('activeSession', null);
+  if (!id) return null;
+  const s = await db.get('sessions', id);
+  return s && !s.finished ? s : null;
+}

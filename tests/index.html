@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tests</title>
+<style>
+  body { font: 14px system-ui; background: #0f1115; color: #eee; padding: 16px; }
+  .pass { color: #3ddc84; } .fail { color: #ff5d5d; font-weight: bold; }
+  pre { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h2>Progression &amp; goals tests</h2>
+<div id="out"></div>
+<script type="module">
+import { suggest, fmtSets, isWeightPR } from '../js/progression.js';
+import { streaks, weekStatus, daySuccess } from '../js/goals.js';
+
+const out = document.getElementById('out');
+let passed = 0, failed = 0;
+function eq(name, actual, expected) {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  ok ? passed++ : failed++;
+  out.insertAdjacentHTML('beforeend', `<div class="${ok ? 'pass' : 'fail'}">${ok ? '✓' : '✗'} ${name}${ok ? '' : `<pre>expected ${JSON.stringify(expected)}\n     got ${JSON.stringify(actual)}</pre>`}</div>`);
+}
+
+const bench = { id: 'b', kind: 'weight', repMin: 7, repMax: 12, sets: 3, increment: 10 };
+const S = (w, reps, target) => ({ entry: { sets: reps.map((r) => ({ reps: r, weight: w, done: true })), ...(target ? { target } : {}) } });
+const T = (w, reps) => ({ weight: w, reps });
+
+// New lift
+let r = suggest(bench, []);
+eq('no history → repMin, no weight', [r.status, r.weight, r.reps], ['new', null, [7, 7, 7]]);
+
+// Hit target → +1 each set
+r = suggest(bench, [S(135, [8, 8, 8], T(135, [8, 8, 8]))]);
+eq('hit 3x8 → 3x9 same weight', [r.status, r.weight, r.reps], ['progress', 135, [9, 9, 9]]);
+
+// Exceeded on one set → uneven climb
+r = suggest(bench, [S(135, [10, 9, 9], T(135, [9, 9, 9]))]);
+eq('uneven 10,9,9 → 11,10,10', r.reps, [11, 10, 10]);
+
+// Capped at max
+r = suggest(bench, [S(135, [12, 12, 11], T(135, [12, 11, 11]))]);
+eq('caps at 12', r.reps, [12, 12, 12]);
+
+// Top of range on all sets → weight up, reps reset (the 135x12 → 145x7 example)
+r = suggest(bench, [S(135, [12, 12, 12], T(135, [12, 12, 12]))]);
+eq('3x12 → weight +10, 3x7', [r.status, r.weight, r.reps], ['up', 145, [7, 7, 7]]);
+
+// Miss → repeat
+r = suggest(bench, [S(145, [7, 6, 6], T(145, [7, 7, 7]))]);
+eq('miss → repeat same target', [r.status, r.weight, r.reps, r.misses], ['repeat', 145, [7, 7, 7], 1]);
+
+// 3 misses in a row → stalled, ~10% deload
+const miss = S(145, [7, 6, 5], T(145, [7, 7, 7]));
+r = suggest(bench, [miss, miss, miss, S(135, [12, 12, 12], T(135, [12, 12, 12]))]);
+eq('3 misses → stalled deload to 130', [r.status, r.weight, r.reps], ['stalled', 130, [7, 7, 7]]);
+
+// 2 misses is not a stall
+r = suggest(bench, [miss, miss]);
+eq('2 misses → still repeat', r.status, 'repeat');
+
+// Warm-ups ignored
+r = suggest(bench, [{ entry: { target: T(135, [8, 8, 8]), sets: [
+  { reps: 10, weight: 95, warmup: true, done: true },
+  { reps: 8, weight: 135, done: true }, { reps: 8, weight: 135, done: true }, { reps: 8, weight: 135, done: true }] } }]);
+eq('warm-up sets do not count', [r.weight, r.reps], [135, [9, 9, 9]]);
+
+// Imported pyramid (no target) → rebase from estimated 1RM
+r = suggest(bench, [S(185, [7])]);
+eq('pyramid 1x7@185 → rebase ~10% lighter', [r.status, r.weight, r.reps], ['rebase', 165, [7, 7, 7]]);
+
+// Deadlift singles → sensible rep-range weight
+const dl = { kind: 'weight', repMin: 4, repMax: 7, sets: 3, increment: 10 };
+r = suggest(dl, [{ entry: { sets: [{ reps: 3, weight: 225, done: true }, { reps: 1, weight: 315, done: true }, { reps: 1, weight: 315, done: true }] } }]);
+eq('deadlift 315x1 → 3x4 @ 250', [r.status, r.weight, r.reps], ['rebase', 250, [4, 4, 4]]);
+
+// Imported clean 3x10 with no target → baseline progress
+r = suggest(bench, [S(135, [10, 10, 10])]);
+eq('imported 3x10 → 3x11', [r.status, r.weight, r.reps], ['progress', 135, [11, 11, 11]]);
+
+// Kettlebell steps
+const kb = { kind: 'weight', repMin: 8, repMax: 12, sets: 3, steps: [35, 44, 53, 62, 70, 79, 88, 97] };
+r = suggest(kb, [S(88, [12, 12, 12], T(88, [12, 12, 12]))]);
+eq('KB tops out → next bell 97', r.weight, 97);
+
+// Unchecked sets (done:false) don't count
+r = suggest(bench, [{ entry: { target: T(135, [8, 8, 8]), sets: [{ reps: 8, weight: 135, done: true }, { reps: 8, weight: 135, done: false }, { reps: 8, weight: 135, done: true }] } }]);
+eq('unchecked set → target missed', r.status, 'repeat');
+
+eq('fmtSets even', fmtSets([{ reps: 10, weight: 45 }, { reps: 10, weight: 45 }, { reps: 10, weight: 45 }]), '3×10 @ 45 lb');
+eq('fmtSets uneven', fmtSets([{ reps: 10, weight: 135 }, { reps: 8, weight: 135 }]), '10, 8 @ 135 lb');
+eq('PR detection', isWeightPR(S(145, [7]).entry, [S(135, [12])]), true);
+
+// Goals
+const g = { id: 'g', type: 'check', perWeek: 4 };
+const logs = new Map();
+const ctx = { logs, workoutDates: new Set() };
+// weeks starting Sun 2026-11-15, 11-22, 11-29 ; today = 2026-12-02 (Wed)
+['2026-11-15', '2026-11-16', '2026-11-17', '2026-11-18'].forEach((d) => logs.set(`g:${d}`, 1)); // met
+['2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26'].forEach((d) => logs.set(`g:${d}`, 1)); // met
+['2026-11-29'].forEach((d) => logs.set(`g:${d}`, 1)); // in progress (1/4)
+eq('week status counts', weekStatus(g, '2026-11-20', ctx).done, 4);
+eq('streak: current week in progress does not break', streaks(g, ctx, '2026-12-02'), { current: 2, best: 2 });
+['2026-11-30', '2026-12-01', '2026-12-02'].forEach((d) => logs.set(`g:${d}`, 1));
+eq('streak: current week met adds 1', streaks(g, ctx, '2026-12-02').current, 3);
+logs.delete('g:2026-11-15');
+eq('missed week breaks streak', streaks(g, ctx, '2026-12-02'), { current: 2, best: 2 });
+
+eq('limit ok', daySuccess({ type: 'limit', target: 4 }, 3), true);
+eq('limit over', daySuccess({ type: 'limit', target: 4 }, 5), false);
+eq('limit not logged', daySuccess({ type: 'limit', target: 4 }, null), false);
+eq('count reached', daySuccess({ type: 'count', target: 10 }, 10), true);
+
+out.insertAdjacentHTML('afterbegin', `<h3 class="${failed ? 'fail' : 'pass'}" id="summary">${passed} passed, ${failed} failed</h3>`);
+</script>
+</body>
+</html>

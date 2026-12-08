@@ -1,0 +1,4 @@
+# Personal data and the one-off sheet importer stay on this PC — never in the public repo.
+data/
+tools/import_sheet.py
+.claude/settings.local.json
