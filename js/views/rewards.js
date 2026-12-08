@@ -12,7 +12,9 @@ export function levelBar(state, { compact = false } = {}) {
     h('div', { class: 'level-body' },
       h('div', { class: 'row between' },
         h('b', {}, level.title),
-        h('span', { class: 'points-pill' }, `🪙 ${state.points.toLocaleString()}`)),
+        h('span', { class: 'row tight' },
+          state.badges ? h('span', { class: 'points-pill badge-pill' }, `🏅 ${state.badges.reduce((a, f) => a + f.earned, 0)}`) : null,
+          h('span', { class: 'points-pill' }, `🪙 ${state.points.toLocaleString()}`))),
       h('div', { class: 'xp-track' }, h('div', { class: 'xp-fill', style: { width: `${pct}%` } })),
       h('div', { class: 'muted small' }, `${level.into} / ${level.need} XP to level ${level.level + 1}${state.thisWeek ? ` · +${state.thisWeek} this week` : ''}`)));
 }
@@ -40,6 +42,10 @@ export async function renderRewards(root) {
     header('Rewards', { back: true }),
     h('main', { class: 'page' },
       levelBar(state),
+      h('a', { class: 'card list-row sync-card', href: '#/badges' },
+        h('span', {}, '🏅 Badge cabinet', h('div', { class: 'muted small' },
+          `${state.badges.reduce((a, f) => a + f.earned, 0)} of ${state.badges.reduce((a, f) => a + f.tiers.length, 0)} earned · free achievements`)),
+        h('span', { class: 'muted' }, '›')),
       h('div', { class: 'grid2' },
         h('div', { class: 'card stat' }, h('div', { class: 'muted small' }, 'Total XP'), h('div', { class: 'stat-num' }, state.total.toLocaleString())),
         h('div', { class: 'card stat' }, h('div', { class: 'muted small' }, 'Points to spend'), h('div', { class: 'stat-num' }, `🪙 ${state.points.toLocaleString()}`))),

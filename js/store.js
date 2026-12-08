@@ -6,6 +6,7 @@ import { todayKey } from './dates.js';
 import { logId } from './goals.js';
 import { suggest } from './progression.js';
 import { xpSummary } from './xp.js';
+import { badgeFamilies } from './badges.js';
 
 /** XP, level and points. Points only count from the day Phase 2 started (set once, synced). */
 export async function xpState() {
@@ -14,7 +15,9 @@ export async function xpState() {
   const [sessions, exercises, goals, ctx, purchases] = await Promise.all([
     db.all('sessions'), exerciseMap(), db.all('goals'), goalContext(), db.all('purchases'),
   ]);
-  return xpSummary({ sessions, exercises, goals, ctx }, purchases, pointsStart);
+  const data = { sessions, exercises, goals, ctx };
+  const sum = xpSummary(data, purchases, pointsStart);
+  return { ...sum, badges: badgeFamilies({ ...data, events: sum.events }) };
 }
 
 export async function ensureSeeded() {

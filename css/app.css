@@ -296,3 +296,23 @@ input[type=checkbox] { width: 22px; min-height: 22px; height: 22px; accent-color
 .rest-time { flex: 1; font-size: 1.35rem; font-weight: 900; font-variant-numeric: tabular-nums; }
 .rest-bar .btn.small { min-height: 34px; padding: 4px 10px; }
 .toast { bottom: calc(var(--nav-h) + 76px + env(safe-area-inset-bottom)); }
+
+/* ---------- Badge cabinet ---------- */
+.badge-pill { color: #c58cff; background: rgba(197, 140, 255, .12); }
+.big-num { font-size: 2rem; }
+.tiny { font-size: .7rem; }
+.badge-fam { display: flex; flex-direction: column; gap: 8px; text-align: left; color: var(--text); cursor: pointer; width: 100%; font: inherit; }
+.fam-title { display: flex; align-items: center; gap: 8px; }
+.fam-icon { font-size: 1.4rem; }
+.medals { display: flex; gap: 6px; flex-wrap: wrap; }
+.medal {
+  width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  font-size: .95rem; background: var(--surface-2); border: 2px solid var(--line); opacity: .45; filter: grayscale(1); flex-shrink: 0;
+}
+.medal.lg { width: 52px; height: 52px; font-size: 1.5rem; }
+.medal.on { opacity: 1; filter: none; border-width: 3px; box-shadow: 0 0 10px -2px var(--tier); }
+.t-bronze { --tier: #cd7f32; } .t-silver { --tier: #c9d1d9; } .t-gold { --tier: #ffd24a; } .t-plat { --tier: #8fe3ff; }
+.t-diamond { --tier: #5aa9ff; } .t-master { --tier: #c58cff; } .t-legend { --tier: #ff7a1a; } .t-mythic { --tier: #ff4d6d; }
+.medal.on { border-color: var(--tier); background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .18), var(--surface-2) 70%); }
+.recent-badges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center; }
+.recent-badge { display: flex; flex-direction: column; align-items: center; gap: 4px; }

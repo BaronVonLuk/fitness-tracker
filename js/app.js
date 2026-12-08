@@ -7,6 +7,7 @@ import { renderProgressList, renderProgressDetail } from './views/progress.js';
 import { renderSettings, renderGoals, renderTemplates, renderSync } from './views/settings.js';
 import { startAutoSync, onSynced } from './sync.js';
 import { renderRewards } from './views/rewards.js';
+import { renderBadges } from './views/badges.js';
 import { run as restoreRestTimer } from './rest.js';
 
 const root = document.getElementById('view');
@@ -31,6 +32,7 @@ async function route() {
       case 'calendar': await renderCalendar(root, b); break;
       case 'day': await renderDay(root, b); break;
       case 'rewards': await renderRewards(root); break;
+      case 'badges': await renderBadges(root); break;
       case 'progress': b ? await renderProgressDetail(root, decodeURIComponent(b)) : await renderProgressList(root); break;
       case 'settings':
         if (b === 'goals') await renderGoals(root);

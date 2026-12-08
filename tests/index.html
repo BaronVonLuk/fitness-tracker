@@ -10,12 +10,13 @@
 </style>
 </head>
 <body>
-<h2>Progression, goals &amp; XP tests</h2>
+<h2>Progression, goals, XP &amp; badge tests</h2>
 <div id="out"></div>
 <script type="module">
 import { suggest, fmtSets, isWeightPR } from '../js/progression.js';
 import { streaks, weekStatus, daySuccess } from '../js/goals.js';
 import { levelFor, xpEvents, xpSummary } from '../js/xp.js';
+import { badgeFamilies, earnedKeys } from '../js/badges.js';
 
 const out = document.getElementById('out');
 let passed = 0, failed = 0;
@@ -139,6 +140,30 @@ eq('tracking-only limit goal earns nothing', ev.length, 0);
 const sum = xpSummary({ sessions: [sess('2026-11-02', 135), sess('2026-12-02', 145)], exercises: exMap, goals: [], ctx: xctx },
   [{ cost: 30 }], '2026-12-01', '2026-12-03');
 eq('points only since pointsStart, minus spending', [sum.total, sum.points], [25 + 25 + 40, 25 + 40 - 30]);
+
+// Badges
+{
+  const exs = new Map([['bench-press', { id: 'bench-press', name: 'Bench', kind: 'weight' }], ['treadmill', { id: 'treadmill', kind: 'cardio' }]]);
+  const S = (date, w, split = 'Chest/Triceps', extra = []) => ({ date, finished: true, split, title: split,
+    entries: [{ exerciseId: 'bench-press', sets: [{ reps: 5, weight: w, done: true }, { reps: 5, weight: w, done: true }] }, ...extra] });
+  const sessions = [
+    S('2026-10-04', 135), S('2026-10-05', 185, 'Back/Biceps'), S('2026-10-06', 225, 'Shoulders'), S('2026-10-07', 135, 'Leg Day'),
+    S('2026-11-01', 135, 'Chest/Triceps', [{ exerciseId: 'treadmill', cardio: { miles: 12 } }]), // 25-day gap → comeback
+  ];
+  const c = { logs: new Map(), workoutDates: new Set(sessions.map((s) => s.date)) };
+  const data = { sessions, exercises: exs, goals: [{ id: 'goal-lift', auto: 'workout', type: 'check', perWeek: 4, startDate: '2026-10-04' }], ctx: c };
+  const fams = badgeFamilies({ ...data, events: xpEvents(data, '2026-12-01') }, '2026-12-01');
+  const F = (id) => fams.find((f) => f.id === id);
+  eq('workouts: 5 logged → Bronze earned, next Silver at 10', [F('workouts').value, F('workouts').earned, F('workouts').next.threshold], [5, 1, 10]);
+  eq('bench club: 225 reached → 135/185/225 earned on the right dates',
+    F('bench').tiers.slice(0, 4).map((t) => t.earnedOn), ['2026-10-04', '2026-10-05', '2026-10-06', null]);
+  eq('full rotation: all 4 splits in one week', F('full-split').value, 1);
+  eq('comeback after 25 days off', F('comeback').value, 1);
+  eq('cardio miles counted', [F('miles').value, F('miles').earned], [12, 1]);
+  eq('leg day counted', F('legs').value, 1);
+  eq('lift streak: one 4-day week', F('lift-streak').value, 1);
+  eq('earned keys are stable ids', earnedKeys(fams).includes('bench:225'), true);
+}
 
 out.insertAdjacentHTML('afterbegin', `<h3 class="${failed ? 'fail' : 'pass'}" id="summary">${passed} passed, ${failed} failed</h3>`);
 </script>

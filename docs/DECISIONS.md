@@ -55,6 +55,18 @@ XP is **calculated from your data**, never stored, so it can't drift between dev
 - **Imported sheet history counts toward XP/level** (your starting level), but **not toward points**.
 - **Points** = XP earned since Phase 2 started (`pointsStart`, set once) − points spent. Spending never lowers XP or level.
 - **Shop**: you create rewards (name, icon, price). Buying one records a purchase; purchases can be undone.
+- **Reward direction**: no fitness-gear rewards, and no rewards that cost real money until the app has a
+  savings/spending tracker (future conversation). Favor time/permission, hobby, social and in-app rewards.
+
+## Badge cabinet (achievements)
+- **Free** — never bought, never worth points or XP. Pure achievement tracking.
+- Calculated from logged data (like XP), so sheet history counts and every badge knows the date it was earned.
+- Grouped in **families with tiers** (Bronze → Silver → Gold → Platinum → Diamond…). Locked tiers show progress
+  ("37 / 50 workouts") so the next one is always visible.
+- Families: workouts logged, lift-week streak, perfect weeks (every goal's weekly target), new top weights,
+  bench / deadlift / squat weight clubs, total weight moved, cardio miles, kickboxing, leg days, goal days,
+  level reached, comebacks (a workout after 14+ days off), full-split weeks (all 4 splits in one week).
+- New unlocks pop up once. The first time, existing history is summarized in one popup instead of a flood.
 
 ## Rest timer (Phase 2)
 - Starts automatically when a set is checked off. Default rest: 150 s if the lift's min reps ≤ 7 (bench, deadlift, squat…), 60 s if min reps ≥ 12,

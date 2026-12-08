@@ -2,6 +2,7 @@ import * as db from '../db.js';
 import { h, mount, header, modal } from '../ui.js';
 import { goalContext, activeGoals, activeSession, suggestedTemplate, startSession, xpState } from '../store.js';
 import { levelBar } from './rewards.js';
+import { celebrateBadges } from './badges.js';
 import { weekStatus } from '../goals.js';
 import { todayKey, pretty } from '../dates.js';
 import { goalRow } from './goalRow.js';
@@ -51,6 +52,7 @@ export async function renderToday(root) {
           : h('p', { class: 'muted' }, 'No goals yet. ', h('a', { href: '#/settings/goals' }, 'Add one'))),
       h('a', { class: 'btn ghost wide', href: '#/settings/goals' }, 'Edit goals')));
   await celebrateLevel(xp);
+  await celebrateBadges(xp);
 }
 
 /** Level-up popup. The first time, it introduces your starting level from past history instead. */

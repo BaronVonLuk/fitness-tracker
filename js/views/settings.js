@@ -21,6 +21,7 @@ export async function renderSettings(root) {
     h('main', { class: 'page' },
       h('section', { class: 'card' },
         h('a', { class: 'list-row', href: '#/rewards' }, h('span', {}, '🏆 Rewards & XP'), h('span', { class: 'muted' }, '›')),
+        h('a', { class: 'list-row', href: '#/badges' }, h('span', {}, '🏅 Badge cabinet'), h('span', { class: 'muted' }, '›')),
         h('a', { class: 'list-row', href: '#/settings/goals' }, h('span', {}, '🎯 Goals'), h('span', { class: 'muted' }, '›')),
         h('a', { class: 'list-row', href: '#/settings/templates' }, h('span', {}, '📋 Workout templates'), h('span', { class: 'muted' }, '›')),
         h('a', { class: 'list-row', href: '#/progress' }, h('span', {}, '🏋️ Exercises & rep ranges'), h('span', { class: 'muted' }, '›'))),
