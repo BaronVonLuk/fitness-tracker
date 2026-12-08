@@ -22,9 +22,34 @@ export function getConfig() {
   try { return JSON.parse(localStorage.getItem(CFG_KEY)) || null; } catch { return null; }
 }
 
+/** Accepts the forms people actually paste: the dashboard address, a URL with /rest/v1, a bare project ref. */
+export function normalizeUrl(input) {
+  let u = input.trim();
+  const dash = u.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i);
+  if (dash) return `https://${dash[1].toLowerCase()}.supabase.co`;
+  if (/^[a-z0-9]{15,30}$/i.test(u)) return `https://${u.toLowerCase()}.supabase.co`;
+  if (/^[a-z0-9-]+\.supabase\.co/i.test(u)) u = `https://${u}`;
+  return u.replace(/\/(rest|auth)\/v1.*$/i, '').replace(/[/#?]+$/, '');
+}
+
+/** Checks the URL + key before saving. Returns null if fine, otherwise a plain-English problem. */
+export async function testConnection(url, key) {
+  let res;
+  try {
+    res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } });
+  } catch {
+    return 'Can\'t reach that address. The Project URL should look like https://abcd1234.supabase.co '
+      + '(Project Settings → Data API). If it does, the project may still be starting or paused: check the Supabase dashboard.';
+  }
+  if (res.status === 401 || res.status === 403) {
+    return 'Supabase rejected the key. Copy the "anon public" or "Publishable" key, not the secret/service_role one.';
+  }
+  if (!res.ok) return `Supabase answered with an error (${res.status}). Double-check the Project URL.`;
+  return null;
+}
+
 export function setConfig(url, key) {
-  const clean = url.trim().replace(/\/+$/, '');
-  localStorage.setItem(CFG_KEY, JSON.stringify({ url: clean, key: key.trim() }));
+  localStorage.setItem(CFG_KEY, JSON.stringify({ url: normalizeUrl(url), key: key.trim().replace(/\s+/g, '') }));
   return resetMarkers();
 }
 
@@ -63,9 +88,14 @@ export function status() {
 async function gotrue(path, body) {
   const cfg = getConfig();
   if (!cfg) throw new Error('Sync is not set up');
-  const res = await fetch(`${cfg.url}/auth/v1/${path}`, {
-    method: 'POST', headers: { apikey: cfg.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  });
+  let res;
+  try {
+    res = await fetch(`${cfg.url}/auth/v1/${path}`, {
+      method: 'POST', headers: { apikey: cfg.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error(`Can't reach ${cfg.url}. Tap "Use a different Supabase project" and re-enter the Project URL (it looks like https://abcd1234.supabase.co).`);
+  }
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(json.error_description || json.msg || json.message || `Sign-in failed (${res.status})`);
   return json;

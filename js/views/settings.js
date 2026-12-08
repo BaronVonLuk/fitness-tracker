@@ -248,20 +248,31 @@ export async function renderSync(root) {
   let body;
   if (!st.configured) {
     const url = h('input', { placeholder: 'https://abcd1234.supabase.co', autocomplete: 'off', value: cfg?.url || '' });
-    const key = h('textarea', { placeholder: 'eyJhbGciOi…  (the "anon" / "publishable" key)', rows: 3, autocomplete: 'off' });
+    const key = h('textarea', { placeholder: 'sb_publishable_…  or  eyJhbGciOi… (anon key)', rows: 3, autocomplete: 'off' });
+    const problem = h('p', { class: 'small danger-text', style: { display: 'none' } });
     body = [
       h('section', { class: 'card' },
         h('h3', {}, 'Step 1 · Connect your Supabase project'),
-        h('p', { class: 'muted small' }, 'In Supabase: Project Settings → API (or "Data API"). Copy the Project URL and the public anon key. The anon key is meant to be public; your data is protected by your sign-in.'),
+        h('p', { class: 'muted small' }, 'In Supabase: Project URL is under Project Settings → Data API. The key is under Project Settings → API Keys ("Publishable", or "anon public" on the Legacy tab). That key is meant to be public; your data is protected by your sign-in.'),
         h('label', { class: 'field' }, 'Project URL', url),
         h('label', { class: 'field' }, 'Public anon key', key),
+        problem,
         h('button', {
           class: 'btn primary wide',
-          onclick: () => {
-            if (!/^(https:\/\/.+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)/.test(url.value.trim()) || key.value.trim().length < 20) { toast('Paste both the URL and the key', 'bad'); return; }
-            sync.setConfig(url.value, key.value).then(() => renderSync(root));
+          onclick: async (e) => {
+            const btn = e.currentTarget;
+            const u = sync.normalizeUrl(url.value);
+            const k = key.value.trim().replace(/\s+/g, '');
+            if (!/^(https:\/\/.+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)/.test(u) || k.length < 20) { toast('Paste both the URL and the key', 'bad'); return; }
+            if (u !== url.value.trim()) url.value = u;
+            busy(btn, 'Checking…');
+            const issue = await sync.testConnection(u, k);
+            if (issue) { problem.textContent = issue; problem.style.display = ''; done(btn); return; }
+            await sync.setConfig(u, k);
+            toast('Connected to Supabase', 'good');
+            renderSync(root);
           },
-        }, 'Save')),
+        }, 'Check & save')),
     ];
   } else if (!st.signedIn) {
     const email = h('input', { type: 'email', placeholder: 'you@example.com', autocomplete: 'username' });
