@@ -6,7 +6,7 @@ import { daySuccess, dayValue, weekStatus, autoDates } from './goals.js';
 import { weekStart, addDays, todayKey } from './dates.js';
 import { topWeight, fmtW } from './progression.js';
 
-export const XP = { goalDay: 10, weekTarget: 50, workout: 25, cardio: 15, pr: 40, micro: 5 };
+export const XP = { goalDay: 10, weekTarget: 50, workout: 25, cardio: 15, pr: 40, micro: 5, milestone: 100, bigGoal: 500 };
 /** Only the first few micro workouts a day earn XP, so they never out-earn a real workout. Extras still count for badges. */
 export const MICRO_XP_PER_DAY = 3;
 
@@ -39,7 +39,7 @@ const earnsXp = (g) => !(g.type === 'limit' && (g.target === null || g.target ==
  * All XP events, oldest first: [{ date, xp, kind, label }]
  * data: { sessions, exercises: Map, goals (incl. archived), ctx: { logs, workoutDates } }
  */
-export function xpEvents({ sessions, exercises, goals, ctx: fullCtx, micros = [] }, today = todayKey(), start = '') {
+export function xpEvents({ sessions, exercises, goals, ctx: fullCtx, micros = [], big = null }, today = todayKey(), start = '') {
   const events = [];
   const ctx = ctxSince(fullCtx, start);
 
@@ -72,6 +72,15 @@ export function xpEvents({ sessions, exercises, goals, ctx: fullCtx, micros = []
     const n = (perDay.get(m.date) || 0) + 1;
     perDay.set(m.date, n);
     if (n <= MICRO_XP_PER_DAY) events.push({ date: m.date, xp: XP.micro, kind: 'micro', label: 'Micro workout' });
+  }
+
+  // Long-term goals: milestones on the way, then the goal itself.
+  if (big) {
+    const add = (date, xp, label) => { if (date && date >= start && date <= today) events.push({ date, xp, kind: 'milestone', label }); };
+    big.lift.milestones.forEach((m) => add(m.date, XP.milestone, `Lifting total: ${m.value} lb`));
+    big.weight.milestones.forEach((m) => add(m.date, XP.milestone, `Body weight: down ${m.value} lb`));
+    add(big.lift.hitOn, XP.bigGoal, `Joined the ${big.lift.target} lb club`);
+    add(big.weight.hitOn, XP.bigGoal, `Under ${big.weight.target} lb`);
   }
 
   // Goal days and weekly targets.

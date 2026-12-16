@@ -39,6 +39,18 @@ Replaces an old Google Sheet tracker. Read this first before changing anything.
 - **Move goal** (auto `'move'`, 6×/week): done by any session *or* a micro workout. Lift stays lifting-only.
 - XP: +5 each, **first 3 a day only**, so micros never beat a real workout. Extras still count toward the Anywhere Athlete badge.
 
+## Long-term goals (`#/big`, card on Today)
+- **1000 lb club**: heaviest weight actually lifted (≥ 1 working rep) on squat + bench + deadlift, added together. Uses **all history**, unlike
+  XP/badges, because it's a real-life number. Estimated one-rep max (last 90 days, sets ≤ 10 reps) is shown as "recent strength" but never counts.
+- **Body weight under 200 lb**: judged on the **7-day average**, so one light morning doesn't count. Progress runs from the average on the XP start date.
+  Pace = last 4 weeks of weigh-ins. Losing over 1% a week shows a gentle warning, because it works against the lifting goal.
+- Targets are editable (synced meta `bigGoals`). One weigh-in per day (store `weights`, id `w:DATE`).
+- **Renpho**: no official automatic route was found, and a web app can't read the phone's health data. So: manual entry, or import Renpho's CSV
+  (file picker, or Android Share menu via `share_target` in the manifest + `sw.js`). `renpho.js` finds columns by name and accepts many date styles,
+  because the exact export format wasn't confirmed. Import always shows a preview. First weigh-in of a day wins; deleted weigh-ins stay deleted.
+  Never ask for or store the Renpho password.
+- XP: +100 per 25 lb of *new* lifting total and per 5 lb the average drops (each step once), +500 for reaching a goal.
+
 ## Progression: double progression (approved 2026-12-07)
 Each lift has: **rep range** (min–max), **working sets**, and a **weight jump** (or a list of available weights, e.g. kettlebell sizes).
 1. App suggests a target (weight + reps per set).
@@ -57,6 +69,7 @@ XP is **calculated from your data**, never stored, so it can't drift between dev
 | Weekly target met (per goal, per week) | +50 |
 | Lifting workout logged | +25 (cardio/activity-only session +15) |
 | Micro workout (first 3 a day) | +5 |
+| Long-term goal milestone / goal reached | +100 / +500 |
 | New top working weight on a lift (not the first time you log it) | +40 |
 - A **limit goal with no limit set** is tracking-only and earns nothing.
 - Archived goals keep the XP they earned.
@@ -75,7 +88,7 @@ XP is **calculated from your data**, never stored, so it can't drift between dev
   ("37 / 50 workouts") so the next one is always visible.
 - Families: workouts logged, lift-week streak, perfect weeks (every goal's weekly target), new top weights,
   bench / deadlift / squat weight clubs, total weight moved, cardio miles, kickboxing, leg days, goal days,
-  level reached, micro workouts, comebacks (a workout after 14+ days off), full-split weeks (all 4 splits in one week).
+  lifting total (1000 lb club), weight lost, level reached, micro workouts, comebacks (a workout after 14+ days off), full-split weeks (all 4 splits in one week).
 - New unlocks pop up once. The first time, existing history is summarized in one popup instead of a flood.
 
 ## Rest timer (Phase 2)
@@ -89,4 +102,4 @@ XP is **calculated from your data**, never stored, so it can't drift between dev
 - **Phase 1b (built)**: Supabase sync phone ↔ PC.
 - **Phase 2 (building)**: XP/levels, rewards shop, rest timer.
 - **Phase 2b**: daily reminder notification (needs a small Supabase push function; only if forgetting to log turns out to be a problem).
-- **Later**: nutrition beyond yes/no or a single number, body weight trend.
+- **Later**: nutrition beyond yes/no or a single number.

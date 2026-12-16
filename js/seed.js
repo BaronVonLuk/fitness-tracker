@@ -93,5 +93,5 @@ export const GOALS = [
 ];
 
 /** Goals added after the first release, keyed by seed version: existing installs get them once. */
-export const SEED_VERSION = 3;
+export const SEED_VERSION = 4;
 export const ADDED_GOALS = { 2: ['goal-multivitamin'], 3: ['goal-move'] };

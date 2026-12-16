@@ -6,6 +6,7 @@
 import { weekStart, addDays, todayKey } from './dates.js';
 import { weekStatus } from './goals.js';
 import { topWeight, workingSets } from './progression.js';
+import { bigThree } from './big.js';
 import { levelFor, ctxSince } from './xp.js';
 
 export const TIER_NAMES = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Master', 'Legend', 'Mythic'];
@@ -34,7 +35,7 @@ function* weeks(from, today) {
 }
 
 function families(d) {
-  const { micros, sessions, exercises, goals, ctx, events, today, start } = d;
+  const { big, micros, sessions, exercises, goals, ctx, events, today, start } = d;
   const isLift = (s) => (s.entries || []).some((e) => exercises.get(e.exerciseId)?.kind === 'weight');
   const lifts = sessions.filter(isLift);
   const first = sessions[0]?.date;
@@ -116,6 +117,10 @@ function families(d) {
     { id: 'bench', icon: '🏆', name: 'Bench Club', unit: 'lb bench', t: [135, 185, 225, 275, 315], series: () => topSeries('bench-press') },
     { id: 'deadlift', icon: '💀', name: 'Deadlift Club', unit: 'lb deadlift', t: [225, 315, 405, 495], series: () => topSeries('deadlift') },
     { id: 'squat', icon: '🦵', name: 'Squat Club', unit: 'lb squat', t: [135, 225, 315, 405], series: () => topSeries('squat') },
+    { id: 'total', icon: '🏛️', name: '1000 lb Club', unit: 'lb squat + bench + deadlift', t: [600, 700, 800, 900, 1000],
+      series: () => best(sessions.map((s, i) => ({ date: s.date, v: bigThree(sessions.slice(0, i + 1), { today }).total || null }))) },
+    { id: 'cut', icon: '⚖️', name: 'Making Weight', unit: 'lb down (7-day average)', t: [5, 10, 15, 20, 30, 40],
+      series: () => (big?.weight.milestones || []).filter((m) => m.date >= start) },
     { id: 'volume', icon: '🏗️', name: 'Heavy Lifter', unit: 'lb moved', fmt: big, t: [100e3, 250e3, 500e3, 1e6, 2.5e6, 5e6],
       series: () => total(sessions.map((s) => ({
         date: s.date,

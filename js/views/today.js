@@ -6,6 +6,7 @@ import { celebrateBadges } from './badges.js';
 import { weekStatus } from '../goals.js';
 import { todayKey, pretty } from '../dates.js';
 import { microCard } from './micro.js';
+import { bigCard, celebrateBig } from './big.js';
 import { goalRow } from './goalRow.js';
 
 export async function renderToday(root) {
@@ -53,9 +54,11 @@ export async function renderToday(root) {
         goals.length
           ? goals.map((g) => goalRow(g, date, ctx, () => renderToday(root)))
           : h('p', { class: 'muted' }, 'No goals yet. ', h('a', { href: '#/settings/goals' }, 'Add one'))),
+      bigCard(xp.big, () => renderToday(root)),
       h('a', { class: 'btn ghost wide', href: '#/settings/goals' }, 'Edit goals')));
   await celebrateLevel(xp);
   await celebrateBadges(xp);
+  await celebrateBig(xp.big);
 }
 
 /** Level-up popup. Tied to the start date: after a fresh start the marker resets quietly at level 1. */

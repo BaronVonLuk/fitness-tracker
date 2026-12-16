@@ -6,17 +6,23 @@ import { todayKey } from './dates.js';
 import { logId } from './goals.js';
 import { suggest } from './progression.js';
 import { xpSummary, GAME_START } from './xp.js';
+import { bigThree, weightGoal, BIG_DEFAULTS } from './big.js';
 import { badgeFamilies } from './badges.js';
 
 /** XP, level, points and badges, all counted from the start date (synced meta 'gameStart', default GAME_START). */
 export async function xpState() {
   const start = await db.getMeta('gameStart', GAME_START);
-  const [sessions, exercises, goals, ctx, purchases, micros] = await Promise.all([
+  const [sessions, exercises, goals, ctx, purchases, micros, weights, targets] = await Promise.all([
     db.all('sessions'), exerciseMap(), db.all('goals'), goalContext(), db.all('purchases'), db.all('micros'),
+    db.all('weights'), db.getMeta('bigGoals', BIG_DEFAULTS),
   ]);
-  const data = { sessions, exercises, goals, ctx, micros };
+  const big = {
+    lift: bigThree(sessions, { target: targets.total, start }),
+    weight: weightGoal(weights, { target: targets.weight, start }),
+  };
+  const data = { sessions, exercises, goals, ctx, micros, big };
   const sum = xpSummary(data, purchases, start);
-  return { ...sum, badges: badgeFamilies({ ...data, events: sum.events }, todayKey(), start) };
+  return { ...sum, big, badges: badgeFamilies({ ...data, events: sum.events }, todayKey(), start) };
 }
 
 export async function ensureSeeded() {
@@ -35,8 +41,8 @@ export async function ensureSeeded() {
 async function addNewGoals() {
   const have = await db.getMeta('seedVersion', 1);
   if (have >= SEED_VERSION) return;
-  // v3 added the 'micros' store. An older version ignores records it doesn't know, so pull everything once more.
-  if (have < 3) await db.setMeta('syncCursor', null, { silent: true });
+  // v3 added the 'micros' store, v4 'weights'. An older version ignores records it doesn't know, so pull everything once more.
+  if (have < 4) await db.setMeta('syncCursor', null, { silent: true });
   for (let v = have + 1; v <= SEED_VERSION; v++) {
     for (const id of ADDED_GOALS[v] || []) {
       if (await db.getRaw('goals', id)) continue;

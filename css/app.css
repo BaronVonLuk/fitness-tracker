@@ -330,3 +330,12 @@ input[type=checkbox] { width: 22px; min-height: 22px; height: 22px; accent-color
 .micro-amt { min-width: 48px; text-align: center; font-weight: 800; }
 .micro-log { margin-top: 12px; }
 .cal-micro { font-size: .68rem; font-weight: 700; color: var(--blue); }
+
+/* ---------- Long-term goals ---------- */
+.big-card { display: flex; flex-direction: column; gap: 12px; }
+.big-card h3 { margin: 0; }
+.big-row { display: flex; flex-direction: column; gap: 6px; color: var(--text); }
+.warn-text { color: var(--accent-2); }
+.chart .ln-target { stroke: var(--good); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.chart .axis.tgt { fill: var(--good); font-weight: 700; }
+.list-row .right { flex-shrink: 0; }

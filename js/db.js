@@ -2,8 +2,8 @@
 // The id/updatedAt/deleted shape is what Supabase sync will rely on later.
 
 const DB_NAME = 'fitness-tracker';
-const DB_VERSION = 3;
-export const STORES = ['exercises', 'templates', 'sessions', 'goals', 'goalLogs', 'meta', 'rewards', 'purchases', 'micros'];
+const DB_VERSION = 4;
+export const STORES = ['exercises', 'templates', 'sessions', 'goals', 'goalLogs', 'meta', 'rewards', 'purchases', 'micros', 'weights'];
 
 let dbPromise;
 const changeListeners = new Set();

@@ -39,6 +39,8 @@ export async function renderProgressList(root) {
   mount(root,
     header('Progress'),
     h('main', { class: 'page' },
+      h('a', { class: 'card list-row sync-card', href: '#/big' },
+        h('span', {}, '🏛️ Long-term goals', h('div', { class: 'muted small' }, 'Lifting total and body weight')), h('span', { class: 'muted' }, '›')),
       h('input', { placeholder: 'Search exercises', oninput: (e) => { filter = e.target.value.toLowerCase(); draw(); } }),
       h('section', { class: 'card' }, listEl),
       h('button', { class: 'btn ghost wide', onclick: async () => { const ex = await createExercise('New exercise'); if (ex) location.hash = `#/progress/${ex.id}`; } }, '+ New exercise')));
@@ -94,17 +96,18 @@ export async function renderProgressDetail(root, id) {
       body));
 }
 
-function lineChart(points) {
+/** points: [{ date, top, e1 }]. target draws a goal line; step rounds the axis labels. */
+export function lineChart(points, { target = null, step = 5, dots = true } = {}) {
   const W = 340; const H = 170; const P = { l: 34, r: 8, t: 10, b: 22 };
   const t0 = fromKey(points[0].date).getTime();
   const t1 = fromKey(points[points.length - 1].date).getTime() || t0 + 1;
-  const vals = points.flatMap((p) => [p.top, p.e1]);
+  const vals = points.flatMap((p) => [p.top, p.e1]).concat(target ?? []);
   let lo = Math.min(...vals); let hi = Math.max(...vals);
   const pad = Math.max(5, (hi - lo) * 0.1); lo = Math.max(0, lo - pad); hi += pad;
   const x = (d) => P.l + ((fromKey(d).getTime() - t0) / Math.max(1, t1 - t0)) * (W - P.l - P.r);
   const y = (v) => P.t + (1 - (v - lo) / (hi - lo)) * (H - P.t - P.b);
   const path = (k) => points.map((p, i) => `${i ? 'L' : 'M'}${x(p.date).toFixed(1)},${y(p[k]).toFixed(1)}`).join(' ');
-  const ticks = [lo, (lo + hi) / 2, hi].map((v) => Math.round(v / 5) * 5);
+  const ticks = [lo, (lo + hi) / 2, hi].map((v) => Math.round(v / step) * step);
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -116,6 +119,7 @@ function lineChart(points) {
     <text x="${W - P.r}" y="${H - 6}" class="axis" text-anchor="end">${fmtD(points[points.length - 1].date)}</text>
     <path d="${path('e1')}" class="ln-e1"/>
     <path d="${path('top')}" class="ln-top"/>
-    ${points.map((p) => `<circle cx="${x(p.date)}" cy="${y(p.top)}" r="2.6" class="pt-top"><title>${p.date}: ${p.top} lb</title></circle>`).join('')}`;
+    ${target === null ? '' : `<line x1="${P.l}" x2="${W - P.r}" y1="${y(target)}" y2="${y(target)}" class="ln-target"/><text x="${W - P.r}" y="${y(target) - 4}" class="axis tgt" text-anchor="end">Goal ${target}</text>`}
+    ${(dots ? points : []).map((p) => `<circle cx="${x(p.date)}" cy="${y(p.top)}" r="2.6" class="pt-top"><title>${p.date}: ${p.top} lb</title></circle>`).join('')}`;
   return svg;
 }

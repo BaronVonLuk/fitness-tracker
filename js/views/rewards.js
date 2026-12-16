@@ -73,7 +73,9 @@ export async function renderRewards(root) {
           h('span', {}, 'Lifting workout'), h('b', {}, `+${XP.workout}`),
           h('span', {}, 'Cardio / activity'), h('b', {}, `+${XP.cardio}`),
           h('span', {}, `Micro workout (first ${MICRO_XP_PER_DAY} a day)`), h('b', {}, `+${XP.micro}`),
-          h('span', {}, 'New top weight'), h('b', {}, `+${XP.pr}`)),
+          h('span', {}, 'New top weight'), h('b', {}, `+${XP.pr}`),
+          h('span', {}, 'Long-term goal milestone'), h('b', {}, `+${XP.milestone}`),
+          h('span', {}, 'Long-term goal reached'), h('b', {}, `+${XP.bigGoal}`)),
         h('p', { class: 'muted small' }, 'Every XP is also a point to spend. Both count from your start date (see Settings).')),
 
       recent.length ? h('section', { class: 'card' },
