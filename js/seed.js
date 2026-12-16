@@ -66,21 +66,21 @@ const T = (id, name, split, exerciseIds) => ({ id, name, split, exerciseIds });
 
 export const TEMPLATES = [
   T('gym-chest', 'Chest/Triceps (Gym)', 'Chest/Triceps',
-    ['treadmill', 'bench-press', 'tricep-pushdown', 'incline-bench-press', 'skullcrusher']),
+    ['bench-press', 'tricep-pushdown', 'incline-bench-press', 'skullcrusher']),
   T('gym-back', 'Back/Biceps (Gym)', 'Back/Biceps',
-    ['treadmill', 'deadlift', 'lat-pulldown', 'close-grip-pulldown', 'seated-row', 'preacher-curl']),
+    ['deadlift', 'lat-pulldown', 'close-grip-pulldown', 'seated-row', 'preacher-curl']),
   T('gym-shoulders', 'Shoulders (Gym)', 'Shoulders',
-    ['treadmill', 'cable-lat-raise', 'reverse-fly', 'incline-db-ohp', 'db-shrug']),
+    ['cable-lat-raise', 'reverse-fly', 'incline-db-ohp', 'db-shrug']),
   T('gym-legs', 'Leg Day (Gym)', 'Leg Day',
-    ['treadmill', 'squat', 'leg-press', 'leg-extension', 'hamstring-curl', 'incline-hammer-curl']),
+    ['squat', 'leg-press', 'leg-extension', 'hamstring-curl', 'incline-hammer-curl']),
   T('home-chest', 'Chest/Triceps (Home)', 'Chest/Triceps',
-    ['bw-warmup', 'incline-db-bench', 'reverse-fly', 'skullcrusher', 'kb-halo', 'kb-swing', 'rowing']),
+    ['bw-warmup', 'incline-db-bench', 'reverse-fly', 'skullcrusher', 'kb-halo', 'kb-swing']),
   T('home-back', 'Back/Biceps (Home)', 'Back/Biceps',
-    ['bw-warmup', 'kb-deadlift', 'standing-curl', 'standing-db-row', 'incline-hammer-curl', 'rdl', 'rowing']),
+    ['bw-warmup', 'kb-deadlift', 'standing-curl', 'standing-db-row', 'incline-hammer-curl', 'rdl']),
   T('home-shoulders', 'Shoulders (Home)', 'Shoulders',
-    ['bw-warmup', 'kb-ohp', 'db-lat-raise', 'reverse-fly', 'kb-around-world', 'rowing']),
+    ['bw-warmup', 'kb-ohp', 'db-lat-raise', 'reverse-fly', 'kb-around-world']),
   T('home-legs', 'Leg Day (Home)', 'Leg Day',
-    ['bw-warmup', 'goblet-squat', 'rdl', 'db-lunge', 'db-calf-raise', 'incline-db-curl', 'rowing']),
+    ['bw-warmup', 'goblet-squat', 'rdl', 'db-lunge', 'db-calf-raise', 'incline-db-curl']),
 ].map((t, i) => ({ ...t, order: i }));
 
 export const SPLIT_ORDER = ['Chest/Triceps', 'Back/Biceps', 'Shoulders', 'Leg Day'];
@@ -89,9 +89,10 @@ export const GOALS = [
   { id: 'goal-lift', name: 'Lift', icon: '🏋️', type: 'check', auto: 'workout', perWeek: 4, order: 0 },
   { id: 'goal-supps', name: 'Creatine + protein', icon: '🥤', type: 'check', perWeek: 6, order: 1 },
   { id: 'goal-multivitamin', name: 'Multivitamin', icon: '💊', type: 'check', perWeek: 7, order: 2 },
-  { id: 'goal-move', name: 'Move', icon: '⚡', type: 'check', auto: 'move', perWeek: 6, order: 3 },
+  { id: 'goal-move', name: 'Bodyweight workout', icon: '⚡', type: 'check', auto: 'bodyweight', perWeek: 3, order: 3 },
+  { id: 'goal-cardio', name: 'Cardio', icon: '🏃', type: 'check', auto: 'cardio', perWeek: 3, order: 4 },
 ];
 
 /** Goals added after the first release, keyed by seed version: existing installs get them once. */
-export const SEED_VERSION = 4;
-export const ADDED_GOALS = { 2: ['goal-multivitamin'], 3: ['goal-move'] };
+export const SEED_VERSION = 5;
+export const ADDED_GOALS = { 2: ['goal-multivitamin'], 3: ['goal-move'], 5: ['goal-cardio'] };

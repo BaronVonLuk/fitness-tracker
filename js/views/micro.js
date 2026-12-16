@@ -1,6 +1,6 @@
 import * as db from '../db.js';
 import { h, mount, header, toast, confirmBox } from '../ui.js';
-import { xpState } from '../store.js';
+import { xpGained } from '../store.js';
 import { XP, MICRO_XP_PER_DAY } from '../xp.js';
 import { MOVES, COMBOS, moveById, withAmounts, microText, comboFor } from '../micro.js';
 import { todayKey, pretty } from '../dates.js';
@@ -10,11 +10,9 @@ let swaps = 0; // how many times the Today suggestion was swapped since the app 
 
 export const microsOn = async (date) => (await db.byDate('micros', date, date)).sort((a, b) => (a.at || '').localeCompare(b.at || ''));
 
-/** Save one micro workout and say what it earned (micro XP + "Move" goal + any weekly target). */
+/** Save one bodyweight workout and say what it earned. */
 async function logMicro(moves, date) {
-  const before = (await xpState()).total;
-  await db.put('micros', { date, at: new Date().toISOString(), moves });
-  const gained = (await xpState()).total - before;
+  const gained = await xpGained(() => db.put('micros', { date, at: new Date().toISOString(), moves }));
   if (navigator.vibrate) navigator.vibrate(12);
   toast(gained > 0 ? `+${gained} XP · nice work ⚡` : 'Logged ⚡ Every bit counts', 'good');
 }
@@ -29,7 +27,7 @@ export async function microCard(date, redraw) {
   const moves = withAmounts(comboFor(date, done.length + swaps), amounts);
   return h('section', { class: 'card micro-card' },
     h('div', { class: 'row between' },
-      h('span', { class: 'micro-kicker' }, '⚡ Micro workout'),
+      h('span', { class: 'micro-kicker' }, '⚡ Bodyweight workout'),
       h('span', { class: 'muted small' }, done.length ? `${done.length} done today` : 'No gym needed')),
     h('div', { class: 'micro-title' }, microText(moves)),
     h('div', { class: 'row' },
@@ -102,7 +100,7 @@ export async function renderMicro(root, dateArg) {
 
   drawCombos(); drawMoves(); drawLog(); await drawDone();
   mount(root,
-    header('Micro workouts', { back: true, right: date === today ? null : h('span', { class: 'muted' }, pretty(date)) }),
+    header('Bodyweight workouts', { back: true, right: date === today ? null : h('span', { class: 'muted' }, pretty(date)) }),
     h('main', { class: 'page' },
       doneBox,
       h('section', { class: 'card' },

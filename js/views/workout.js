@@ -4,6 +4,7 @@ import {
   exerciseMap, exerciseHistory, suggestedTemplate, startSession, activeSession, buildEntry, sessionsSorted,
 } from '../store.js';
 import { suggest, fmtSets, fmtTarget, isWeightPR, workingSets, fmtW } from '../progression.js';
+import { isCardioLog } from '../cardio.js';
 import { todayKey, pretty } from '../dates.js';
 import { XP } from '../xp.js';
 import { startRest, stopRest, restFor, keepAwake } from '../rest.js';
@@ -25,7 +26,7 @@ export async function renderWorkoutPicker(root) {
 
   const templates = (await db.all('templates')).sort((a, b) => a.order - b.order);
   const sug = await suggestedTemplate();
-  const recent = (await sessionsSorted()).filter((s) => s.finished).slice(0, 6);
+  const recent = (await sessionsSorted()).filter((s) => s.finished && !isCardioLog(s)).slice(0, 6);
   let date = sessionStorage.getItem('pickDate') || todayKey();
   sessionStorage.removeItem('pickDate');
 
@@ -49,7 +50,10 @@ export async function renderWorkoutPicker(root) {
         h('span', { class: 'hero-title' }, sug.name),
         h('span', { class: 'hero-sub' }, `${sug.exerciseIds.length} exercises · targets ready`)),
       h('a', { class: 'card list-row sync-card', href: '#/micro' },
-        h('span', {}, '⚡ Micro workout', h('div', { class: 'muted small' }, 'Bodyweight, a couple of minutes, anywhere')),
+        h('span', {}, '⚡ Bodyweight workout', h('div', { class: 'muted small' }, 'A couple of minutes, anywhere')),
+        h('span', { class: 'muted' }, '›')),
+      h('a', { class: 'card list-row sync-card', href: '#/cardio' },
+        h('span', {}, '🏃 Cardio', h('div', { class: 'muted small' }, 'Log it and see your weeks')),
         h('span', { class: 'muted' }, '›')),
       h('label', { class: 'field inline' }, 'Date',
         h('input', { type: 'date', value: date, max: todayKey(), onchange: (e) => { date = e.target.value || todayKey(); } })),

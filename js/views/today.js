@@ -5,6 +5,8 @@ import { levelBar } from './rewards.js';
 import { celebrateBadges } from './badges.js';
 import { weekStatus } from '../goals.js';
 import { todayKey, pretty } from '../dates.js';
+import { cardioCard } from './cardio.js';
+import { isCardioLog } from '../cardio.js';
 import { microCard } from './micro.js';
 import { bigCard, celebrateBig } from './big.js';
 import { goalRow } from './goalRow.js';
@@ -14,7 +16,7 @@ export async function renderToday(root) {
   const [ctx, goals, active, sessions, xp] = await Promise.all([
     goalContext(), activeGoals(), activeSession(), db.byDate('sessions', date, date), xpState(),
   ]);
-  const done = sessions.filter((s) => s.finished);
+  const done = sessions.filter((s) => s.finished && !isCardioLog(s));
   const next = await suggestedTemplate();
 
   let workoutCard;
@@ -39,6 +41,7 @@ export async function renderToday(root) {
   }
 
   const micro = active ? null : await microCard(date, () => renderToday(root));
+  const cardio = await cardioCard(date, () => renderToday(root));
   const onTrack = goals.filter((g) => weekStatus(g, date, ctx).met).length;
 
   mount(root,
@@ -47,6 +50,7 @@ export async function renderToday(root) {
       levelBar(xp, { compact: true }),
       workoutCard,
       micro,
+      cardio,
       h('section', { class: 'card' },
         h('div', { class: 'row between' },
           h('h3', {}, 'Goals'),

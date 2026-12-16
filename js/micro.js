@@ -1,4 +1,4 @@
-// Micro workouts: 1–3 bodyweight moves, no equipment, a couple of minutes, any number of times a day.
+// Bodyweight workouts (called "micros" in the code): 1–3 moves, no equipment, a couple of minutes, any number of times a day.
 // Kept apart from gym sessions so they never affect the Lift goal, the split rotation, PRs or weight suggestions.
 // record (store 'micros'): { id, date, at: ISO time, moves: [{ id, amount }] }
 

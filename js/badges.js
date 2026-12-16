@@ -106,7 +106,7 @@ function families(d) {
   return [
     { id: 'workouts', icon: '🏋️', name: 'Iron Habit', unit: 'workouts', t: [1, 10, 25, 50, 100, 250, 500],
       series: () => total(lifts.map((s) => ({ date: s.date, inc: 1 }))) },
-    { id: 'micro', icon: '⚡', name: 'Anywhere Athlete', unit: 'micro workouts', t: [1, 10, 50, 100, 250, 500],
+    { id: 'micro', icon: '⚡', name: 'Anywhere Athlete', unit: 'bodyweight workouts', t: [1, 10, 50, 100, 250, 500],
       series: () => total(micros.map((m) => ({ date: m.date, inc: 1 }))) },
     { id: 'lift-streak', icon: '🔥', name: 'On Fire', unit: 'weeks in a row hitting your lift target', t: [2, 4, 8, 12, 26, 52],
       series: liftStreak },

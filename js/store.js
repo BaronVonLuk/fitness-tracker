@@ -6,6 +6,7 @@ import { todayKey } from './dates.js';
 import { logId } from './goals.js';
 import { suggest } from './progression.js';
 import { xpSummary, GAME_START } from './xp.js';
+import { cardioLogs } from './cardio.js';
 import { bigThree, weightGoal, BIG_DEFAULTS } from './big.js';
 import { badgeFamilies } from './badges.js';
 
@@ -23,6 +24,13 @@ export async function xpState() {
   const data = { sessions, exercises, goals, ctx, micros, big };
   const sum = xpSummary(data, purchases, start);
   return { ...sum, big, badges: badgeFamilies({ ...data, events: sum.events }, todayKey(), start) };
+}
+
+/** XP earned by a write (including any goal or weekly target it completes). */
+export async function xpGained(write) {
+  const before = (await xpState()).total;
+  await write();
+  return (await xpState()).total - before;
 }
 
 export async function ensureSeeded() {
@@ -50,7 +58,25 @@ async function addNewGoals() {
       await db.putMany('goals', [{ ...g, startDate: todayKey(), updatedAt: 1 }], { silent: true });
     }
   }
+  if (have < 5) await splitCardio();
   await db.setMeta('seedVersion', SEED_VERSION, { silent: true });
+}
+
+/** v5: cardio became its own tracker (out of the workout templates), and "Move" became "Bodyweight workout". */
+async function splitCardio() {
+  // Records you never edited keep updatedAt 1, so an edited copy from another device still wins.
+  const save = (store, row) => db.putMany(store, [{ ...row, updatedAt: row.updatedAt === 1 ? 1 : Date.now() }], { silent: true });
+  const exercises = await exerciseMap();
+  for (const t of await db.all('templates')) {
+    const ids = t.exerciseIds.filter((id) => exercises.get(id)?.kind !== 'cardio');
+    if (ids.length && ids.length < t.exerciseIds.length) await save('templates', { ...t, exerciseIds: ids });
+  }
+  const g = await db.get('goals', 'goal-move');
+  if (g?.auto === 'move') {
+    await save('goals', {
+      ...g, auto: 'bodyweight', name: g.name === 'Move' ? 'Bodyweight workout' : g.name, perWeek: g.perWeek === 6 ? 3 : g.perWeek,
+    });
+  }
 }
 
 export async function exerciseMap() {
@@ -82,9 +108,9 @@ export async function goalContext() {
   const workoutDates = new Set(sessions
     .filter((s) => (s.entries || []).some((e) => exercises.get(e.exerciseId)?.kind === 'weight'))
     .map((s) => s.date));
-  // "Moved" = any finished session (cardio included) or a micro workout.
-  const moveDates = new Set([...sessions, ...(await db.all('micros'))].map((x) => x.date));
-  return { logs, workoutDates, moveDates };
+  const bodyweightDates = new Set((await db.all('micros')).map((m) => m.date));
+  const cardioDates = new Set(cardioLogs(sessions, exercises).map((l) => l.date));
+  return { logs, workoutDates, bodyweightDates, cardioDates };
 }
 
 export async function activeGoals() {

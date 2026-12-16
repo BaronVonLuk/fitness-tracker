@@ -9,6 +9,7 @@ import { startAutoSync, onSynced } from './sync.js';
 import { renderRewards } from './views/rewards.js';
 import { renderMicro } from './views/micro.js';
 import { renderBig } from './views/big.js';
+import { renderCardio } from './views/cardio.js';
 import { renderBadges } from './views/badges.js';
 import { run as restoreRestTimer } from './rest.js';
 
@@ -17,7 +18,7 @@ const nav = document.getElementById('nav');
 
 const TABS = [
   { hash: '#/today', label: 'Today', icon: '☀' },
-  { hash: '#/workout', label: 'Workout', icon: '🏋', match: ['#/session', '#/micro'] },
+  { hash: '#/workout', label: 'Workout', icon: '🏋', match: ['#/session', '#/micro', '#/cardio'] },
   { hash: '#/calendar', label: 'Calendar', icon: '▦', match: ['#/day'] },
   { hash: '#/progress', label: 'Progress', icon: '📈', match: ['#/big'] },
   { hash: '#/settings', label: 'Settings', icon: '⚙' },
@@ -36,6 +37,7 @@ async function route() {
       case 'rewards': await renderRewards(root); break;
       case 'micro': await renderMicro(root, b); break;
       case 'big': await renderBig(root, b); break;
+      case 'cardio': await renderCardio(root); break;
       case 'badges': await renderBadges(root); break;
       case 'progress': b ? await renderProgressDetail(root, decodeURIComponent(b)) : await renderProgressList(root); break;
       case 'settings':

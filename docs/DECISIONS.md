@@ -29,15 +29,21 @@ Replaces an old Google Sheet tracker. Read this first before changing anything.
 - Templates = the split from the Resources tab (Chest/Triceps, Back/Biceps, Shoulders, Leg Day), Gym and Home versions.
 - Starting a workout prefills every exercise with the **suggested target** and shows **last session**.
 - Sets can be marked **warm-up**; warm-ups never count for progression or records.
-- Cardio (treadmill, row machine, stairmaster, air bike) logs minutes / miles / calories, no progression.
+- Cardio is **not part of workouts**: it has its own tracker (below). It can still be added to a workout by hand.
 
-## Micro workouts (bodyweight, do-anywhere)
+## Bodyweight workouts (do-anywhere; "micros" in the code)
 - Purpose: a **minimum** on days when the gym or a full workout isn't happening. 1–3 bodyweight moves, no equipment, any number a day.
 - Own store (`micros`), **separate from gym sessions**: never counts for the Lift goal, split rotation, PRs, comebacks or weight suggestions.
 - Today shows one suggestion with one-tap **Did it** and **Swap**; it moves on after each one logged. `#/micro` has all quick picks and build-your-own.
 - One usual amount per move (synced meta `microAmounts`), changed by hand. No automatic progression: the point is showing up.
-- **Move goal** (auto `'move'`, 6×/week): done by any session *or* a micro workout. Lift stays lifting-only.
+- **Bodyweight workout goal** (id `goal-move`, auto `'bodyweight'`, 3×/week): done only by these. Was "Move", which any workout ticked.
 - XP: +5 each, **first 3 a day only**, so micros never beat a real workout. Extras still count toward the Anywhere Athlete badge.
+
+## Cardio (`#/cardio`, card on Today)
+- Its own tracker and its own goal (auto `'cardio'`, 3×/week). Lifting, bodyweight and cardio goals each only count their own kind.
+- Stored as a finished session with `kind: 'cardio'` and one entry, so history, per-exercise progress and the miles badge keep working,
+  but never shown or counted as a workout. Cardio inside older workouts still appears in the cardio history.
+- Seed v5 removed cardio exercises from all workout templates.
 
 ## Long-term goals (`#/big`, card on Today)
 - **1000 lb club**: heaviest weight actually lifted (≥ 1 working rep) on squat + bench + deadlift, added together. Uses **all history**, unlike
@@ -72,8 +78,9 @@ XP is **calculated from your data**, never stored, so it can't drift between dev
 |---|---|
 | Goal hit for a day | +10 |
 | Weekly target met (per goal, per week) | +50 |
-| Lifting workout logged | +25 (cardio/activity-only session +15) |
-| Micro workout (first 3 a day) | +5 |
+| Lifting workout logged | +25 (a workout with no lifting +15) |
+| Bodyweight workout (first 3 a day) | +5 |
+| Cardio logged (once a day) | +15 |
 | Long-term goal milestone / goal reached | +100 / +500 |
 | New top working weight on a lift (not the first time you log it) | +40 |
 - A **limit goal with no limit set** is tracking-only and earns nothing.
@@ -93,7 +100,7 @@ XP is **calculated from your data**, never stored, so it can't drift between dev
   ("37 / 50 workouts") so the next one is always visible.
 - Families: workouts logged, lift-week streak, perfect weeks (every goal's weekly target), new top weights,
   bench / deadlift / squat weight clubs, total weight moved, cardio miles, kickboxing, leg days, goal days,
-  lifting total (1000 lb club), weight lost, level reached, micro workouts, comebacks (a workout after 14+ days off), full-split weeks (all 4 splits in one week).
+  lifting total (1000 lb club), weight lost, level reached, bodyweight workouts, comebacks (a workout after 14+ days off), full-split weeks (all 4 splits in one week).
 - New unlocks pop up once. The first time, existing history is summarized in one popup instead of a flood.
 
 ## Rest timer (Phase 2)

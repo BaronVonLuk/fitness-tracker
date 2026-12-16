@@ -4,10 +4,11 @@
 
 import { daySuccess, dayValue, weekStatus, autoDates } from './goals.js';
 import { weekStart, addDays, todayKey } from './dates.js';
+import { isCardioLog } from './cardio.js';
 import { topWeight, fmtW } from './progression.js';
 
 export const XP = { goalDay: 10, weekTarget: 50, workout: 25, cardio: 15, pr: 40, micro: 5, milestone: 100, bigGoal: 500 };
-/** Only the first few micro workouts a day earn XP, so they never out-earn a real workout. Extras still count for badges. */
+/** Only the first few bodyweight workouts a day earn XP, so they never out-earn a real workout. Extras still count for badges. */
 export const MICRO_XP_PER_DAY = 3;
 
 const TITLES = ['Rookie', 'Regular', 'Grinder', 'Iron', 'Steel', 'Machine', 'Beast', 'Titan', 'Legend', 'Mythic'];
@@ -30,7 +31,7 @@ export function ctxSince(ctx, start) {
   if (!start) return ctx;
   const logs = new Map([...ctx.logs].filter(([k]) => k.slice(k.lastIndexOf(':') + 1) >= start));
   const since = (dates) => new Set([...(dates || [])].filter((d) => d >= start));
-  return { ...ctx, logs, workoutDates: since(ctx.workoutDates), moveDates: since(ctx.moveDates) };
+  return { ...ctx, logs, workoutDates: since(ctx.workoutDates), bodyweightDates: since(ctx.bodyweightDates), cardioDates: since(ctx.cardioDates) };
 }
 
 const earnsXp = (g) => !(g.type === 'limit' && (g.target === null || g.target === undefined || g.target === ''));
@@ -47,7 +48,14 @@ export function xpEvents({ sessions, exercises, goals, ctx: fullCtx, micros = []
   const done = sessions.filter((s) => s.finished && !s.deleted && s.date <= today)
     .sort((a, b) => (a.date + (a.startedAt || '')).localeCompare(b.date + (b.startedAt || '')));
   const best = new Map();
+  const cardioDays = new Set();
   for (const s of done) {
+    // Separate cardio logs earn once a day, however many you split it into.
+    if (isCardioLog(s)) {
+      if (s.date >= start && !cardioDays.has(s.date)) events.push({ date: s.date, xp: XP.cardio, kind: 'cardio', label: 'Cardio' });
+      cardioDays.add(s.date);
+      continue;
+    }
     // Sessions before the start still set the bar for "new top weight", they just earn nothing.
     const counts = s.date >= start;
     const lifting = (s.entries || []).some((e) => exercises.get(e.exerciseId)?.kind === 'weight');
@@ -65,13 +73,13 @@ export function xpEvents({ sessions, exercises, goals, ctx: fullCtx, micros = []
     }
   }
 
-  // Micro workouts.
+  // Bodyweight workouts.
   const perDay = new Map();
   for (const m of micros) {
     if (m.deleted || m.date > today || m.date < start) continue;
     const n = (perDay.get(m.date) || 0) + 1;
     perDay.set(m.date, n);
-    if (n <= MICRO_XP_PER_DAY) events.push({ date: m.date, xp: XP.micro, kind: 'micro', label: 'Micro workout' });
+    if (n <= MICRO_XP_PER_DAY) events.push({ date: m.date, xp: XP.micro, kind: 'micro', label: 'Bodyweight workout' });
   }
 
   // Long-term goals: milestones on the way, then the goal itself.

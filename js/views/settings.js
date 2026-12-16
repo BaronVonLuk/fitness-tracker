@@ -153,7 +153,8 @@ async function editGoal(goal, order = 0) {
     const auto = h('select', {},
       h('option', { value: '', selected: !g.auto }, 'No, I tick it myself'),
       h('option', { value: 'workout', selected: g.auto === 'workout' }, 'When I log a lifting workout'),
-      h('option', { value: 'move', selected: g.auto === 'move' }, 'When I log any workout, even a micro one'));
+      h('option', { value: 'bodyweight', selected: g.auto === 'bodyweight' }, 'When I log a bodyweight workout'),
+      h('option', { value: 'cardio', selected: g.auto === 'cardio' }, 'When I log cardio'));
     const autoField = h('label', { class: 'field' }, 'Done automatically?', auto);
     function sync() {
       targetField.style.display = type.value === 'check' ? 'none' : '';

@@ -18,6 +18,7 @@ import { streaks, weekStatus, daySuccess } from '../js/goals.js';
 import { levelFor, xpEvents, xpSummary } from '../js/xp.js';
 import { bigThree, weightGoal, weightTrend } from '../js/big.js';
 import { parseWeightCsv, parseWhen } from '../js/renpho.js';
+import { cardioLogs, cardioWeeks } from '../js/cardio.js';
 import { withAmounts, microText, comboFor } from '../js/micro.js';
 import { badgeFamilies, earnedKeys } from '../js/badges.js';
 
@@ -182,17 +183,33 @@ eq('XP and points only since start; older sessions still set the PR bar', [sum.t
 {
   const m = (date, n) => ({ id: `${date}-${n}`, date, moves: withAmounts(['pushup', 'squat']) });
   const micros = [1, 2, 3, 4, 5].map((n) => m('2026-11-16', n)).concat(m('2026-11-10', 1));
-  const move = { id: 'mv', name: 'Move', type: 'check', auto: 'move', perWeek: 6 };
+  const move = { id: 'mv', name: 'Bodyweight', type: 'check', auto: 'bodyweight', perWeek: 6 };
   const lift = { id: 'lf', name: 'Lift', type: 'check', auto: 'workout', perWeek: 4 };
-  const ctx = { logs: new Map(), workoutDates: new Set(), moveDates: new Set(micros.map((x) => x.date)) };
+  const ctx = { logs: new Map(), workoutDates: new Set(), bodyweightDates: new Set(micros.map((x) => x.date)) };
   const data = { sessions: [], exercises: exMap, goals: [move, lift], ctx, micros };
   const e = xpEvents(data, '2026-12-01', '2026-11-15');
-  eq('5 micros in a day: XP for 3, plus one Move day; none for Lift or before the start',
-    [e.filter((x) => x.kind === 'micro').length, e.filter((x) => x.kind === 'goal').map((x) => x.label), e.reduce((a, x) => a + x.xp, 0)], [3, ['Move'], 25]);
+  eq('5 micros in a day: XP for 3, plus one Bodyweight day; none for Lift or before the start',
+    [e.filter((x) => x.kind === 'micro').length, e.filter((x) => x.kind === 'goal').map((x) => x.label), e.reduce((a, x) => a + x.xp, 0)], [3, ['Bodyweight'], 25]);
   const f = badgeFamilies({ ...data, events: e }, '2026-12-01', '2026-11-15');
   eq('all 5 micros count for badges, none as lifting workouts', [f.find((x) => x.id === 'micro').value, f.find((x) => x.id === 'workouts').value], [5, 0]);
   eq('micro text uses your own amounts', microText(withAmounts(['pushup', 'plank'], { pushup: 12 })), '12 push-ups + 60 s plank');
   eq('next suggestion differs after logging one', comboFor('2026-12-15', 0) !== comboFor('2026-12-15', 1), true);
+}
+
+// Cardio tracker
+{
+  const ex = new Map([['bench', { id: 'bench', kind: 'weight' }], ['tread', { id: 'tread', kind: 'cardio' }]]);
+  const C = (date, miles, minutes) => ({ id: date + miles, date, finished: true, kind: 'cardio', title: 'Cardio', entries: [{ exerciseId: 'tread', sets: [], cardio: { miles, minutes } }] });
+  const blank = { id: 'w1', date: '2026-12-16', finished: true, title: 'Chest', entries: [{ exerciseId: 'tread', cardio: {} }, { exerciseId: 'bench', sets: [{ reps: 8, weight: 100, done: true }] }] };
+  const ss = [C('2026-12-14', 2, 20), C('2026-12-14', 1, 10), C('2026-12-08', 3, 30), blank];
+  const logs = cardioLogs(ss, ex);
+  eq('cardio left blank in a workout is not a cardio log', logs.map((l) => l.date), ['2026-12-14', '2026-12-14', '2026-12-08']);
+  eq('weekly cardio totals', cardioWeeks(logs, 2, '2026-12-16').map((w) => [w.days, w.minutes, w.miles]), [[1, 30, 3], [1, 30, 3]]);
+  const goals = ['workout', 'bodyweight', 'cardio'].map((auto) => ({ id: auto, name: auto, type: 'check', auto, perWeek: 7 }));
+  const ctx = { logs: new Map(), workoutDates: new Set(['2026-12-16']), bodyweightDates: new Set(), cardioDates: new Set(logs.map((l) => l.date)) };
+  const e = xpEvents({ sessions: ss, exercises: ex, goals, ctx }, '2026-12-16', '2026-12-07');
+  eq('cardio XP once a day; each goal only counts its own kind', e.map((x) => `${x.date.slice(8)} ${x.kind} ${x.label}`).sort(),
+    ['08 cardio Cardio', '08 goal cardio', '14 cardio Cardio', '14 goal cardio', '16 goal workout', '16 workout Workout: Chest']);
 }
 
 // Long-term goals
