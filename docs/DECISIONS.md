@@ -58,9 +58,10 @@ Replaces an old Google Sheet tracker. Read this first before changing anything.
 - XP: +100 per 25 lb of *new* lifting total and per 5 lb the average drops (each step once), +500 for reaching a goal.
 
 ## Calendar
-- Two views, toggled in the header: **Month** (grid) and **Details** (one card per logged day, newest first: workouts with every set,
-  micros, goals, weigh-in, notes, XP). The choice is remembered per device (localStorage, not synced).
-- Details skips empty days, and leaves out goals a workout completed automatically.
+- Two views, toggled in the header: **Month** and **Details**. Both are the **same month grid** (a list was tried and rejected);
+  Details puts each day's contents in its cell: exercises, cardio, bodyweight workouts, goal icons, weigh-in and XP.
+  Phones show clipped names with the top weight; screens ≥ 900 px use the full width and show every set, moves and notes.
+- The choice is remembered per device (localStorage, not synced). Goals a workout completed automatically are left out.
 
 ## Progression: double progression (approved 2026-12-07)
 Each lift has: **rep range** (min–max), **working sets**, and a **weight jump** (or a list of available weights, e.g. kettlebell sizes).

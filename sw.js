@@ -1,6 +1,6 @@
 // Offline support: serve the app from cache, refresh the cache in the background.
 // Bump VERSION when shipping changes so old caches are cleared.
-const VERSION = 'v13';
+const VERSION = 'v14';
 const CACHE = `fitness-${VERSION}`;
 const SHARED = 'fitness-shared'; // a file sent from Android's Share menu, waiting for the app to read it
 const SHELL = [

@@ -4,7 +4,7 @@ import { goalContext, activeGoals, exerciseMap, xpState } from '../store.js';
 import { microText } from '../micro.js';
 import { autoDates, dayValue, daySuccess } from '../goals.js';
 import { toKey, fromKey, todayKey, pretty, DAY_SHORT, MONTHS, addDays } from '../dates.js';
-import { fmtSets } from '../progression.js';
+import { fmtSets, topWeight } from '../progression.js';
 import { cardioText } from './workout.js';
 import { isCardioLog } from '../cardio.js';
 import { askCardio } from './cardio.js';
@@ -18,7 +18,7 @@ const SPLIT_SHORT = {
   'Chest/Triceps': 'Chest', 'Back/Biceps': 'Back', Shoulders: 'Shldr', 'Leg Day': 'Legs',
 };
 
-// Grid or detail list: remembered on each device, because a phone and a PC suit different views.
+// Plain or detailed month: remembered on each device, because a phone and a PC suit different views.
 const DETAIL_KEY = 'calendar.detail';
 const detailOn = () => localStorage.getItem(DETAIL_KEY) === '1';
 
@@ -27,46 +27,42 @@ function entryText(e, ex) {
   return ex?.kind === 'cardio' ? cardioText(e.cardio, e.note) : (e.note || (e.done ? 'Done' : '—'));
 }
 
-/** Detail mode: one card per day in the month that has anything logged, newest first. */
-async function detailList({ monthPrefix, today, byDay, micros, dayNotes, goals, ctx }) {
+/** Detail mode: a function that fills one day's cell. Phones get clipped names and top weights, wide screens every set (see .wide-only). */
+async function detailCells({ byDay, micros, dayNotes, goals, ctx }) {
   const [exercises, xp, weights] = await Promise.all([exerciseMap(), xpState(), db.all('weights')]);
   const xpOn = new Map();
   xp.events.forEach((e) => xpOn.set(e.date, (xpOn.get(e.date) || 0) + e.xp));
   const weightOn = new Map(weights.map((w) => [w.date, w.lb]));
 
-  const cards = [];
-  for (let i = 31; i >= 1; i--) {
-    const key = `${monthPrefix}-${String(i).padStart(2, '0')}`;
-    if (toKey(fromKey(key)) !== key || key > today) continue; // no such day, or not here yet
-    const ss = byDay.get(key) || [];
-    const ms = micros.filter((m) => m.date === key).sort((a, b) => (a.at || '').localeCompare(b.at || ''));
+  const entryLine = (e) => {
+    const ex = exercises.get(e.exerciseId);
+    const top = topWeight(e);
+    const c = e.cardio || {};
+    const brief = ex?.kind === 'cardio' ? (c.miles ? `${Math.round(c.miles * 10) / 10}mi` : c.minutes ? `${c.minutes}m` : '') : top ?? '';
+    return h('div', { class: 'cd-line' }, h('span', { class: 'cd-name' }, ex?.name || e.exerciseId),
+      h('span', { class: 'cd-val narrow-only' }, brief), h('span', { class: 'cd-val wide-only' }, entryText(e, ex)));
+  };
+
+  return (key) => {
+    const all = byDay.get(key) || [];
+    const ms = micros.filter((m) => m.date === key).sort((x, y) => (x.at || '').localeCompare(y.at || ''));
     const note = dayNotes.get(key);
     // Goals done automatically by a workout are left out: the workout itself is already listed.
-    const gs = goals.filter((g) => !autoDates(g, ctx).has(key)).map((g) => ({ g, v: dayValue(g, key, ctx) })).filter(({ v }) => v !== null);
-    if (!ss.length && !ms.length && !gs.length && !weightOn.has(key) && !note?.rest && !note?.text) continue;
-
-    cards.push(h('a', { class: `card day-card ${key === today ? 'today' : ''}`, href: `#/day/${key}` },
-      h('div', { class: 'row between' },
-        h('b', {}, key === today ? `Today · ${pretty(key)}` : pretty(key)),
-        h('span', { class: 'row tight small' },
-          weightOn.has(key) ? h('span', { class: 'muted' }, `⚖️ ${weightOn.get(key).toFixed(1)} lb`) : null,
-          xpOn.has(key) ? h('span', { class: 'day-xp' }, `+${xpOn.get(key)} XP`) : null)),
-      ss.map((s) => h('div', { class: 'day-block' },
-        h('span', { class: `cal-tag ${isCardioLog(s) ? 'c-cardio' : SPLIT_CLASS[s.split] || 'c-other'}` }, s.title || s.split || 'Workout'),
-        (s.entries || []).map((e) => {
-          const ex = exercises.get(e.exerciseId);
-          return h('div', { class: 'day-line' }, h('span', {}, ex?.name || e.exerciseId), h('span', { class: 'muted' }, entryText(e, ex)));
-        }),
-        s.note ? h('div', { class: 'muted small' }, s.note) : null)),
-      ms.length ? h('div', { class: 'day-block' }, ms.map((m) => h('div', { class: 'small' }, `⚡ ${microText(m.moves)}`))) : null,
-      gs.length ? h('div', { class: 'day-goals' }, gs.map(({ g, v }) => {
-        const ok = daySuccess(g, v);
-        return h('span', { class: `day-goal ${ok ? 'ok' : ''}` }, `${ok ? '✓' : '✕'} ${g.name}${g.type === 'check' ? '' : `: ${v}`}`);
-      })) : null,
-      note?.rest && !ss.some((s) => !isCardioLog(s)) ? h('div', { class: 'muted small' }, '😴 Rest day') : null,
-      note?.text ? h('div', { class: 'day-note small' }, note.text) : null));
-  }
-  return cards.length ? cards : h('section', { class: 'card' }, h('p', { class: 'muted center' }, 'Nothing logged this month.'));
+    const gs = goals.filter((g) => !autoDates(g, ctx).has(key) && daySuccess(g, dayValue(g, key, ctx)));
+    return [
+      [...all].sort((x, y) => isCardioLog(x) - isCardioLog(y)).map((s) => [
+        h('span', { class: `cal-tag ${isCardioLog(s) ? 'c-cardio' : SPLIT_CLASS[s.split] || 'c-other'}` }, SPLIT_SHORT[s.split] || s.title || 'Workout'),
+        (s.entries || []).map(entryLine)]),
+      note?.rest && !all.some((s) => !isCardioLog(s)) ? h('span', { class: 'cal-tag c-rest' }, 'Rest') : null,
+      ms.length ? [h('div', { class: 'cal-micro narrow-only' }, `⚡ ×${ms.length}`),
+        ms.map((m) => h('div', { class: 'cal-micro wide-only' }, `⚡ ${microText(m.moves)}`))] : null,
+      gs.length ? h('div', { class: 'cd-goals' }, gs.map((g) => h('span', { title: g.name }, `${g.icon || '•'}${g.type === 'check' ? '' : dayValue(g, key, ctx)}`))) : null,
+      note?.text ? [h('div', { class: 'cd-note wide-only' }, note.text), h('div', { class: 'narrow-only', title: note.text }, '📝')] : null,
+      weightOn.has(key) || xpOn.has(key) ? h('div', { class: 'cd-foot' },
+        weightOn.has(key) ? h('span', {}, weightOn.get(key).toFixed(1), h('span', { class: 'wide-only' }, ' lb')) : null,
+        xpOn.has(key) ? h('span', { class: 'day-xp' }, `+${xpOn.get(key)}`, h('span', { class: 'wide-only' }, ' XP')) : null) : null,
+    ];
+  };
 }
 
 export async function renderCalendar(root, monthKey) {
@@ -96,6 +92,9 @@ export async function renderCalendar(root, monthKey) {
   const monthPrefix = `${y}-${String(m + 1).padStart(2, '0')}`;
   const monthWorkouts = [...byDay].filter(([d, ss]) => d.startsWith(monthPrefix) && ss.some((s) => !isCardioLog(s))).length;
 
+  const detail = detailOn();
+  const fill = detail ? await detailCells({ byDay, micros, dayNotes, goals, ctx }) : null;
+
   const cells = [];
   for (let i = 0; i < 42; i++) {
     const key = addDays(gridStart, i);
@@ -109,15 +108,13 @@ export async function renderCalendar(root, monthKey) {
       href: `#/day/${key}`,
     },
     h('span', { class: 'cal-num' }, fromKey(key).getDate()),
-    ss.map((s) => h('span', { class: `cal-tag ${SPLIT_CLASS[s.split] || 'c-other'}` }, SPLIT_SHORT[s.split] || (s.title || 'Workout').slice(0, 6))),
+    detail ? fill(key) : [ss.map((s) => h('span', { class: `cal-tag ${SPLIT_CLASS[s.split] || 'c-other'}` }, SPLIT_SHORT[s.split] || (s.title || 'Workout').slice(0, 6))),
     rest ? h('span', { class: 'cal-tag c-rest' }, 'Rest') : null,
     microCount.has(key) || all.length > ss.length ? h('span', { class: 'cal-micro' },
       microCount.has(key) ? `⚡${microCount.get(key)} ` : '', all.length > ss.length ? '🏃' : '') : null,
-    goalOk ? h('span', { class: 'cal-goals' }, '•'.repeat(Math.min(goalOk, 4))) : null));
+    goalOk ? h('span', { class: 'cal-goals' }, '•'.repeat(Math.min(goalOk, 4))) : null]));
   }
 
-  const detail = detailOn();
-  const days = detail ? await detailList({ monthPrefix, today, byDay, micros, dayNotes, goals, ctx }) : null;
   const viewBtn = (label, on) => h('button', {
     class: `seg ${detail === on ? 'on' : ''}`, 'aria-pressed': String(detail === on),
     onclick: () => { if (detail !== on) { localStorage.setItem(DETAIL_KEY, on ? '1' : '0'); renderCalendar(root, monthKey); } },
@@ -125,18 +122,19 @@ export async function renderCalendar(root, monthKey) {
 
   mount(root,
     header('Calendar', { right: h('div', { class: 'seg-group', role: 'group', 'aria-label': 'Calendar view' }, viewBtn('Month', false), viewBtn('Details', true)) }),
-    h('main', { class: 'page' },
+    h('main', { class: `page ${detail ? 'cal-detail' : ''}` },
       h('div', { class: 'row between month-nav' },
         h('button', { class: 'icon-btn', 'aria-label': 'Previous month', onclick: () => shift(-1) }, '‹'),
         h('div', { class: 'center' }, h('h2', {}, `${MONTHS[m]} ${y}`), h('div', { class: 'muted small' }, `${monthWorkouts} workout day${monthWorkouts === 1 ? '' : 's'}`)),
         h('button', { class: 'icon-btn', 'aria-label': 'Next month', onclick: () => shift(1) }, '›')),
-      detail ? days : [h('div', { class: 'cal-grid' },
+      h('div', { class: 'cal-grid' },
         DAY_SHORT.map((d) => h('div', { class: 'cal-dow' }, d[0])),
         cells),
       h('div', { class: 'legend' },
         Object.entries(SPLIT_SHORT).map(([k, v]) => h('span', { class: `cal-tag ${SPLIT_CLASS[k]}` }, v)),
         h('span', { class: 'cal-tag c-rest' }, 'Rest'),
-        h('span', { class: 'muted small' }, '⚡ = bodyweight workouts · 🏃 = cardio · • = goals hit'))]));
+        h('span', { class: 'muted small' }, detail ? `⚡ = bodyweight workouts · purple = XP · ${goals.filter((g) => !g.auto).map((g) => `${g.icon || '•'} ${g.name}`).join(' · ')}`
+          : '⚡ = bodyweight workouts · 🏃 = cardio · • = goals hit'))));
 }
 
 export async function renderDay(root, date) {
