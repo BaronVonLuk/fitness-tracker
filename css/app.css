@@ -339,3 +339,21 @@ input[type=checkbox] { width: 22px; min-height: 22px; height: 22px; accent-color
 .chart .ln-target { stroke: var(--good); stroke-width: 1.5; stroke-dasharray: 6 4; }
 .chart .axis.tgt { fill: var(--good); font-weight: 700; }
 .list-row .right { flex-shrink: 0; }
+
+/* ---------- Calendar details ---------- */
+.seg-group { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex-shrink: 0; }
+.seg { border: 0; background: var(--surface-2); color: var(--muted); font-weight: 700; font-size: .85rem; padding: 0 12px; min-height: 40px; cursor: pointer; }
+.seg.on { background: var(--accent); color: #1a0c00; }
+.day-card { display: flex; flex-direction: column; gap: 8px; color: var(--text); padding: 12px 14px; }
+.day-card.today { border-color: var(--accent); }
+.day-card .cal-tag { align-self: flex-start; font-size: .75rem; padding: 2px 8px; }
+.day-block { display: flex; flex-direction: column; gap: 3px; }
+.day-line { display: flex; justify-content: space-between; gap: 12px; font-size: .88rem; }
+.day-line .muted { text-align: right; }
+.day-goals { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.day-goal { font-size: .78rem; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--surface-2); color: var(--muted); }
+.day-goal.ok { color: var(--good); }
+.day-xp { color: #c58cff; font-weight: 800; }
+.day-note { border-left: 3px solid var(--line); padding-left: 8px; white-space: pre-wrap; }
+.day-line > span:first-child { flex-shrink: 0; max-width: 55%; }
+.day-card .row.tight { gap: 10px; }
