@@ -201,15 +201,17 @@ export function syncNow() {
       // Pull
       let cursor = await db.getMeta('syncCursor', null);
       let pulled = 0;
+      // Only the first page looks back a few seconds. Later pages continue exactly where the last one ended,
+      // otherwise 1000+ rows pushed within the overlap would return the same page forever.
+      let after = cursor ? new Date(new Date(cursor).getTime() - PULL_OVERLAP_MS).toISOString() : '1970-01-01T00:00:00Z';
       for (;;) {
-        const after = cursor ? new Date(new Date(cursor).getTime() - PULL_OVERLAP_MS).toISOString() : '1970-01-01T00:00:00Z';
-        const page = await rest(`records?select=store,id,data,updated_at,deleted,synced_at&synced_at=gt.${encodeURIComponent(after)}&order=synced_at.asc&limit=1000`);
+        const page = await rest(`records?select=store,id,data,updated_at,deleted,synced_at&synced_at=gte.${encodeURIComponent(after)}&order=synced_at.asc&limit=1000`);
         if (!page.length) break;
         pulled += await applyRemote(page);
         const last = page[page.length - 1].synced_at;
-        if (last === cursor) break;
         cursor = last;
-        if (page.length < 1000) break;
+        if (page.length < 1000 || last === after) break;
+        after = last;
       }
       if (cursor) await db.setMeta('syncCursor', cursor, { silent: true });
       await db.setMeta('lastSyncAt', Date.now(), { silent: true });

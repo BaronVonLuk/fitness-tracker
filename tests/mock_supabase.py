@@ -90,10 +90,10 @@ class H(BaseHTTPRequestHandler):
             email = self.user()
             if not email:
                 return self.reply(401, {"message": "JWT required"})
-            after = q.get("synced_at", ["gt.1970-01-01T00:00:00Z"])[0][3:]
+            after = q.get("synced_at", ["gte.1970-01-01T00:00:00Z"])[0][4:]
             after_dt = datetime.fromisoformat(after.replace("Z", "+00:00"))
             rows = [r for (e, _, _), r in ROWS.items()
-                    if e == email and datetime.fromisoformat(r["synced_at"].replace("Z", "+00:00")) > after_dt]
+                    if e == email and datetime.fromisoformat(r["synced_at"].replace("Z", "+00:00")) >= after_dt]
             rows.sort(key=lambda r: r["synced_at"])
             limit = int(q.get("limit", ["1000"])[0])
             return self.reply(200, rows[:limit])

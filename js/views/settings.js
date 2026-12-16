@@ -45,7 +45,10 @@ export async function renderSettings(root) {
         } }, 'Start fresh from today') : null),
       h('section', { class: 'card' },
         h('h3', {}, 'Your data'),
-        h('p', { class: 'muted small' }, 'Everything is stored on this device. Until phone ↔ PC sync is added, export a backup now and then. ',
+        h('a', { class: 'list-row', href: '#/big' }, h('span', {}, '⚖️ Import weight from Renpho'), h('span', { class: 'muted' }, '›')),
+        h('p', { class: 'muted small' }, st.configured && st.signedIn && !syncErr
+          ? 'Sync is on: your data is on this device and in your Supabase project. A backup file is an optional extra copy. '
+          : 'Sync isn\'t working on this device, so your data is only stored here. Turn it on above, or export a backup now and then. ',
           lastBackup ? `Last backup: ${new Date(lastBackup).toLocaleDateString()}.` : 'No backup yet.'),
         h('div', { class: 'stack' },
           h('button', { class: 'btn primary', onclick: exportBackup }, 'Export backup'),

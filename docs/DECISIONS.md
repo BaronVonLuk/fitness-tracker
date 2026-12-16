@@ -10,7 +10,7 @@ Replaces an old Google Sheet tracker. Read this first before changing anything.
 - **Sync**: Supabase free tier, plain `fetch` (no SDK). One `records` table (see `docs/supabase.sql`),
   row-level security so only the signed-in user sees their rows. Newest edit wins per record (`updatedAt`).
   Deletes are soft (`deleted: true`) so they sync. Default data is seeded with `updatedAt: 1` so a fresh
-  install never overwrites real edits. The project URL + public anon key are entered in the app, not in code.
+  install never overwrites real edits. Pull pages of 1000: only the first page overlaps 5 s, so big imports can't stall. The project URL + public anon key are entered in the app, not in code.
 - **Hosting**: GitHub Pages (public repo = code only). Personal data (`data/`) and the sheet importer
   are git-ignored and stay on the PC. Sheet history reaches the phone through sync.
 - Weeks start **Sunday** (matches the sheet).
