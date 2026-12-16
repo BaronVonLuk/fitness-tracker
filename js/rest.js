@@ -26,13 +26,14 @@ function save(st) {
   if (st) sessionStorage.setItem(KEY, JSON.stringify(st)); else sessionStorage.removeItem(KEY);
 }
 
-export function startRest(seconds, label = '') {
+/** kind 'hold' = timing a plank or similar instead of resting. */
+export function startRest(seconds, label = '', kind = 'rest') {
   // Unlock audio while we're inside the tap that started the timer (browsers require a user gesture).
   try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
     if (audio.state === 'suspended') audio.resume();
   } catch { /* no audio */ }
-  save({ endAt: Date.now() + seconds * 1000, total: seconds, label });
+  save({ endAt: Date.now() + seconds * 1000, total: seconds, label, kind });
   run();
 }
 
@@ -84,7 +85,7 @@ export function run() {
       clearInterval(tick);
       save(null);
       el.classList.add('done');
-      el.replaceChildren(h('span', { class: 'rest-time' }, 'Rest done · next set!'),
+      el.replaceChildren(h('span', { class: 'rest-time' }, st.kind === 'hold' ? 'Time! Well held 💪' : 'Rest done · next set!'),
         h('button', { class: 'btn small primary', onclick: () => el.classList.remove('show', 'done') }, 'OK'));
       if (navigator.vibrate) navigator.vibrate([250, 120, 250, 120, 500]);
       beep();
@@ -95,7 +96,7 @@ export function run() {
     el.classList.add('show'); el.classList.remove('done');
     el.style.setProperty('--pct', `${pct}%`);
     el.replaceChildren(
-      h('span', { class: 'rest-label' }, 'Rest'),
+      h('span', { class: 'rest-label' }, st.kind === 'hold' ? st.label : 'Rest'),
       h('span', { class: 'rest-time' }, fmt(left)),
       h('div', { class: 'row tight' },
         h('button', { class: 'btn small ghost', onclick: () => adjust(-15) }, '−15'),

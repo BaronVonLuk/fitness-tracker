@@ -2,8 +2,8 @@
 // The id/updatedAt/deleted shape is what Supabase sync will rely on later.
 
 const DB_NAME = 'fitness-tracker';
-const DB_VERSION = 2;
-export const STORES = ['exercises', 'templates', 'sessions', 'goals', 'goalLogs', 'meta', 'rewards', 'purchases'];
+const DB_VERSION = 3;
+export const STORES = ['exercises', 'templates', 'sessions', 'goals', 'goalLogs', 'meta', 'rewards', 'purchases', 'micros'];
 
 let dbPromise;
 const changeListeners = new Set();
@@ -21,11 +21,16 @@ function open() {
       for (const name of STORES) {
         if (!db.objectStoreNames.contains(name)) {
           const store = db.createObjectStore(name, { keyPath: 'id' });
-          if (name === 'sessions' || name === 'goalLogs') store.createIndex('date', 'date');
+          if (['sessions', 'goalLogs', 'micros'].includes(name)) store.createIndex('date', 'date');
         }
       }
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      // Let a newer version of the app (opened in another tab) upgrade the database.
+      req.result.onversionchange = () => { req.result.close(); location.reload(); };
+      resolve(req.result);
+    };
+    req.onblocked = () => alert('Fitness Tracker was updated. Close any other tabs or windows that have it open.');
     req.onerror = () => reject(req.error);
   });
   return dbPromise;

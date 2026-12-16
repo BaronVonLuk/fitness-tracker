@@ -1,7 +1,7 @@
 import * as db from '../db.js';
 import { h, mount, header, modal, toast, confirmBox, numberInput } from '../ui.js';
 import { xpState } from '../store.js';
-import { XP } from '../xp.js';
+import { XP, MICRO_XP_PER_DAY } from '../xp.js';
 import { todayKey, pretty } from '../dates.js';
 
 export function levelBar(state, { compact = false } = {}) {
@@ -72,8 +72,9 @@ export async function renderRewards(root) {
           h('span', {}, 'Weekly target met'), h('b', {}, `+${XP.weekTarget}`),
           h('span', {}, 'Lifting workout'), h('b', {}, `+${XP.workout}`),
           h('span', {}, 'Cardio / activity'), h('b', {}, `+${XP.cardio}`),
+          h('span', {}, `Micro workout (first ${MICRO_XP_PER_DAY} a day)`), h('b', {}, `+${XP.micro}`),
           h('span', {}, 'New top weight'), h('b', {}, `+${XP.pr}`)),
-        h('p', { class: 'muted small' }, 'Every XP is also a point to spend. Your sheet history counts toward your level, but points start from when rewards were added.')),
+        h('p', { class: 'muted small' }, 'Every XP is also a point to spend. Both count from your start date (see Settings).')),
 
       recent.length ? h('section', { class: 'card' },
         h('h3', {}, 'Recent XP'),

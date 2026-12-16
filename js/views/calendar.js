@@ -5,6 +5,7 @@ import { dayValue, daySuccess } from '../goals.js';
 import { toKey, fromKey, todayKey, pretty, DAY_SHORT, MONTHS, addDays } from '../dates.js';
 import { fmtSets } from '../progression.js';
 import { cardioText } from './workout.js';
+import { microsOn, microList } from './micro.js';
 import { goalRow } from './goalRow.js';
 
 const SPLIT_CLASS = {
@@ -21,13 +22,16 @@ export async function renderCalendar(root, monthKey) {
   const first = new Date(y, m, 1);
   const gridStart = toKey(new Date(y, m, 1 - first.getDay()));
   const gridEnd = addDays(gridStart, 41);
-  const [sessions, ctx, goals] = await Promise.all([
-    db.byDate('sessions', gridStart, gridEnd), goalContext(), activeGoals(),
+  const [sessions, ctx, goals, micros] = await Promise.all([
+    db.byDate('sessions', gridStart, gridEnd), goalContext(), activeGoals(), db.byDate('micros', gridStart, gridEnd),
   ]);
   const notes = await db.all('meta');
   const dayNotes = new Map(notes.filter((n) => n.id.startsWith('note:')).map((n) => [n.id.slice(5), n.value]));
   const byDay = new Map();
   sessions.filter((s) => s.finished).forEach((s) => { if (!byDay.has(s.date)) byDay.set(s.date, []); byDay.get(s.date).push(s); });
+
+  const microCount = new Map();
+  micros.forEach((m) => microCount.set(m.date, (microCount.get(m.date) || 0) + 1));
 
   const shift = (n) => {
     const d = new Date(y, m + n, 1);
@@ -43,7 +47,7 @@ export async function renderCalendar(root, monthKey) {
     const key = addDays(gridStart, i);
     const inMonth = key.startsWith(monthPrefix);
     const ss = byDay.get(key) || [];
-    const goalOk = goals.filter((g) => g.auto !== 'workout' && daySuccess(g, dayValue(g, key, ctx))).length;
+    const goalOk = goals.filter((g) => !g.auto && daySuccess(g, dayValue(g, key, ctx))).length;
     const rest = !ss.length && dayNotes.get(key)?.rest;
     cells.push(h('a', {
       class: `cal-cell ${inMonth ? '' : 'out'} ${key === today ? 'today' : ''} ${key > today ? 'future' : ''}`,
@@ -52,6 +56,7 @@ export async function renderCalendar(root, monthKey) {
     h('span', { class: 'cal-num' }, fromKey(key).getDate()),
     ss.map((s) => h('span', { class: `cal-tag ${SPLIT_CLASS[s.split] || 'c-other'}` }, SPLIT_SHORT[s.split] || (s.title || 'Workout').slice(0, 6))),
     rest ? h('span', { class: 'cal-tag c-rest' }, 'Rest') : null,
+    microCount.has(key) ? h('span', { class: 'cal-micro' }, `⚡${microCount.get(key)}`) : null,
     goalOk ? h('span', { class: 'cal-goals' }, '•'.repeat(Math.min(goalOk, 4))) : null));
   }
 
@@ -68,7 +73,7 @@ export async function renderCalendar(root, monthKey) {
       h('div', { class: 'legend' },
         Object.entries(SPLIT_SHORT).map(([k, v]) => h('span', { class: `cal-tag ${SPLIT_CLASS[k]}` }, v)),
         h('span', { class: 'cal-tag c-rest' }, 'Rest'),
-        h('span', { class: 'muted small' }, '• = goals hit'))));
+        h('span', { class: 'muted small' }, '⚡ = micro workouts · • = goals hit'))));
 }
 
 export async function renderDay(root, date) {
@@ -76,6 +81,7 @@ export async function renderDay(root, date) {
     db.byDate('sessions', date, date), goalContext(), activeGoals(), exerciseMap(),
   ]);
   const noteRow = await db.getMeta(`note:${date}`, null);
+  const micros = await microsOn(date);
   const finished = sessions.filter((s) => s.finished);
 
   const sessionCard = (s) => h('section', { class: 'card' },
@@ -109,6 +115,10 @@ export async function renderDay(root, date) {
           class: 'btn ghost small',
           onclick: async () => { await db.setMeta(`note:${date}`, { ...(noteRow || {}), rest: !noteRow?.rest }); renderDay(root, date); },
         }, noteRow?.rest ? 'Unmark rest day' : 'Mark as rest day')),
+      date <= todayKey() || micros.length ? h('section', { class: 'card' },
+        h('h3', {}, 'Micro workouts'),
+        microList(micros, () => renderDay(root, date)),
+        h('a', { class: 'btn ghost small', href: `#/micro/${date}` }, '+ Micro workout')) : null,
       h('section', { class: 'card' },
         h('h3', {}, 'Goals'),
         goals.map((g) => goalRow(g, date, ctx, () => renderDay(root, date)))),

@@ -16,6 +16,7 @@
 import { suggest, fmtSets, isWeightPR } from '../js/progression.js';
 import { streaks, weekStatus, daySuccess } from '../js/goals.js';
 import { levelFor, xpEvents, xpSummary } from '../js/xp.js';
+import { withAmounts, microText, comboFor } from '../js/micro.js';
 import { badgeFamilies, earnedKeys } from '../js/badges.js';
 
 const out = document.getElementById('out');
@@ -173,6 +174,23 @@ eq('XP and points only since start; older sessions still set the PR bar', [sum.t
   const G = (id) => fresh.find((f) => f.id === id);
   eq('fresh start: only sessions from the start count toward badges',
     [G('workouts').value, G('bench').value, G('full-split').value, G('comeback').value, G('prs').value], [1, 135, 0, 0, 0]);
+}
+
+// Micro workouts
+{
+  const m = (date, n) => ({ id: `${date}-${n}`, date, moves: withAmounts(['pushup', 'squat']) });
+  const micros = [1, 2, 3, 4, 5].map((n) => m('2026-11-16', n)).concat(m('2026-11-10', 1));
+  const move = { id: 'mv', name: 'Move', type: 'check', auto: 'move', perWeek: 6 };
+  const lift = { id: 'lf', name: 'Lift', type: 'check', auto: 'workout', perWeek: 4 };
+  const ctx = { logs: new Map(), workoutDates: new Set(), moveDates: new Set(micros.map((x) => x.date)) };
+  const data = { sessions: [], exercises: exMap, goals: [move, lift], ctx, micros };
+  const e = xpEvents(data, '2026-12-01', '2026-11-15');
+  eq('5 micros in a day: XP for 3, plus one Move day; none for Lift or before the start',
+    [e.filter((x) => x.kind === 'micro').length, e.filter((x) => x.kind === 'goal').map((x) => x.label), e.reduce((a, x) => a + x.xp, 0)], [3, ['Move'], 25]);
+  const f = badgeFamilies({ ...data, events: e }, '2026-12-01', '2026-11-15');
+  eq('all 5 micros count for badges, none as lifting workouts', [f.find((x) => x.id === 'micro').value, f.find((x) => x.id === 'workouts').value], [5, 0]);
+  eq('micro text uses your own amounts', microText(withAmounts(['pushup', 'plank'], { pushup: 12 })), '12 push-ups + 60 s plank');
+  eq('next suggestion differs after logging one', comboFor('2026-12-15', 0) !== comboFor('2026-12-15', 1), true);
 }
 
 out.insertAdjacentHTML('afterbegin', `<h3 class="${failed ? 'fail' : 'pass'}" id="summary">${passed} passed, ${failed} failed</h3>`);

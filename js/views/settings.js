@@ -147,8 +147,11 @@ async function editGoal(goal, order = 0) {
     const target = numberInput(g.target, (v) => { g.target = v; });
     const targetField = h('label', { class: 'field' }, 'Daily number', target);
     const per = h('select', {}, [1, 2, 3, 4, 5, 6, 7].map((n) => h('option', { value: n, selected: Number(g.perWeek) === n }, n === 7 ? 'Every day (7/7)' : `${n} days a week`)));
-    const auto = h('input', { type: 'checkbox', checked: g.auto === 'workout' });
-    const autoField = h('label', { class: 'field check-field' }, auto, 'Done automatically when I log a workout');
+    const auto = h('select', {},
+      h('option', { value: '', selected: !g.auto }, 'No, I tick it myself'),
+      h('option', { value: 'workout', selected: g.auto === 'workout' }, 'When I log a lifting workout'),
+      h('option', { value: 'move', selected: g.auto === 'move' }, 'When I log any workout, even a micro one'));
+    const autoField = h('label', { class: 'field' }, 'Done automatically?', auto);
     function sync() {
       targetField.style.display = type.value === 'check' ? 'none' : '';
       autoField.style.display = type.value === 'check' ? '' : 'none';
@@ -173,7 +176,7 @@ async function editGoal(goal, order = 0) {
               g.icon = icon.value.trim();
               g.type = type.value;
               g.perWeek = Number(per.value);
-              g.auto = g.type === 'check' && auto.checked ? 'workout' : null;
+              g.auto = g.type === 'check' ? auto.value || null : null;
               if (g.type === 'count' && !(g.target > 0)) { toast('Set the daily number', 'bad'); return; }
               if (g.type === 'check') g.target = null;
               await db.put('goals', g);

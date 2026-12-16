@@ -11,10 +11,10 @@ import { badgeFamilies } from './badges.js';
 /** XP, level, points and badges, all counted from the start date (synced meta 'gameStart', default GAME_START). */
 export async function xpState() {
   const start = await db.getMeta('gameStart', GAME_START);
-  const [sessions, exercises, goals, ctx, purchases] = await Promise.all([
-    db.all('sessions'), exerciseMap(), db.all('goals'), goalContext(), db.all('purchases'),
+  const [sessions, exercises, goals, ctx, purchases, micros] = await Promise.all([
+    db.all('sessions'), exerciseMap(), db.all('goals'), goalContext(), db.all('purchases'), db.all('micros'),
   ]);
-  const data = { sessions, exercises, goals, ctx };
+  const data = { sessions, exercises, goals, ctx, micros };
   const sum = xpSummary(data, purchases, start);
   return { ...sum, badges: badgeFamilies({ ...data, events: sum.events }, todayKey(), start) };
 }
@@ -35,6 +35,8 @@ export async function ensureSeeded() {
 async function addNewGoals() {
   const have = await db.getMeta('seedVersion', 1);
   if (have >= SEED_VERSION) return;
+  // v3 added the 'micros' store. An older version ignores records it doesn't know, so pull everything once more.
+  if (have < 3) await db.setMeta('syncCursor', null, { silent: true });
   for (let v = have + 1; v <= SEED_VERSION; v++) {
     for (const id of ADDED_GOALS[v] || []) {
       if (await db.getRaw('goals', id)) continue;
@@ -70,10 +72,13 @@ export async function goalContext() {
   const logs = new Map((await db.all('goalLogs')).map((l) => [logId(l.goalId, l.date), l.value]));
   // A "workout" for the Lift goal = a finished session with at least one weights exercise.
   const exercises = await exerciseMap();
-  const workoutDates = new Set((await db.all('sessions'))
-    .filter((s) => s.finished && (s.entries || []).some((e) => exercises.get(e.exerciseId)?.kind === 'weight'))
+  const sessions = (await db.all('sessions')).filter((s) => s.finished);
+  const workoutDates = new Set(sessions
+    .filter((s) => (s.entries || []).some((e) => exercises.get(e.exerciseId)?.kind === 'weight'))
     .map((s) => s.date));
-  return { logs, workoutDates };
+  // "Moved" = any finished session (cardio included) or a micro workout.
+  const moveDates = new Set([...sessions, ...(await db.all('micros'))].map((x) => x.date));
+  return { logs, workoutDates, moveDates };
 }
 
 export async function activeGoals() {

@@ -1,14 +1,18 @@
 // Goal evaluation: daily success, weekly targets, week streaks. Pure functions.
 //
-// goal: { id, name, icon, type: 'check'|'count'|'limit', target, perWeek, auto: 'workout'|null, startDate }
-// ctx:  { logs: Map(`${goalId}:${date}` -> value), workoutDates: Set(date) }
+// goal: { id, name, icon, type: 'check'|'count'|'limit', target, perWeek, auto: 'workout'|'move'|null, startDate }
+// ctx:  { logs: Map(`${goalId}:${date}` -> value), workoutDates: Set(date), moveDates: Set(date) }
 
 import { weekStart, addDays, todayKey } from './dates.js';
 
 export const logId = (goalId, date) => `${goalId}:${date}`;
 
+const NONE = new Set();
+/** Days an automatic goal is done without ticking it. */
+export const autoDates = (goal, ctx) => (goal.auto === 'workout' ? ctx.workoutDates : goal.auto === 'move' ? ctx.moveDates : null) || NONE;
+
 export function dayValue(goal, date, ctx) {
-  if (goal.auto === 'workout') return ctx.workoutDates.has(date) ? 1 : (ctx.logs.get(logId(goal.id, date)) ?? null);
+  if (autoDates(goal, ctx).has(date)) return 1;
   return ctx.logs.get(logId(goal.id, date)) ?? null;
 }
 
@@ -64,6 +68,7 @@ export function streaks(goal, ctx, today = todayKey()) {
 export function describeGoal(goal) {
   const per = goal.perWeek >= 7 ? 'every day' : `${goal.perWeek}×/week`;
   if (goal.auto === 'workout') return `Log a workout · ${per}`;
+  if (goal.auto === 'move') return `Any workout, even a micro one · ${per}`;
   if (goal.type === 'count') return `At least ${goal.target} · ${per}`;
   if (goal.type === 'limit') return (goal.target === null || goal.target === undefined || goal.target === '')
     ? `Track daily · ${per}` : `${goal.target} or fewer · ${per}`;

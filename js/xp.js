@@ -2,11 +2,13 @@
 // so XP can't drift between devices and backfilling an old day just works.
 // Only activity on or after the start date counts (older history stays for charts and progression).
 
-import { daySuccess, weekStatus } from './goals.js';
+import { daySuccess, dayValue, weekStatus, autoDates } from './goals.js';
 import { weekStart, addDays, todayKey } from './dates.js';
 import { topWeight, fmtW } from './progression.js';
 
-export const XP = { goalDay: 10, weekTarget: 50, workout: 25, cardio: 15, pr: 40 };
+export const XP = { goalDay: 10, weekTarget: 50, workout: 25, cardio: 15, pr: 40, micro: 5 };
+/** Only the first few micro workouts a day earn XP, so they never out-earn a real workout. Extras still count for badges. */
+export const MICRO_XP_PER_DAY = 3;
 
 const TITLES = ['Rookie', 'Regular', 'Grinder', 'Iron', 'Steel', 'Machine', 'Beast', 'Titan', 'Legend', 'Mythic'];
 
@@ -27,7 +29,8 @@ export const GAME_START = '2026-12-07';
 export function ctxSince(ctx, start) {
   if (!start) return ctx;
   const logs = new Map([...ctx.logs].filter(([k]) => k.slice(k.lastIndexOf(':') + 1) >= start));
-  return { ...ctx, logs, workoutDates: new Set([...ctx.workoutDates].filter((d) => d >= start)) };
+  const since = (dates) => new Set([...(dates || [])].filter((d) => d >= start));
+  return { ...ctx, logs, workoutDates: since(ctx.workoutDates), moveDates: since(ctx.moveDates) };
 }
 
 const earnsXp = (g) => !(g.type === 'limit' && (g.target === null || g.target === undefined || g.target === ''));
@@ -36,7 +39,7 @@ const earnsXp = (g) => !(g.type === 'limit' && (g.target === null || g.target ==
  * All XP events, oldest first: [{ date, xp, kind, label }]
  * data: { sessions, exercises: Map, goals (incl. archived), ctx: { logs, workoutDates } }
  */
-export function xpEvents({ sessions, exercises, goals, ctx: fullCtx }, today = todayKey(), start = '') {
+export function xpEvents({ sessions, exercises, goals, ctx: fullCtx, micros = [] }, today = todayKey(), start = '') {
   const events = [];
   const ctx = ctxSince(fullCtx, start);
 
@@ -62,6 +65,15 @@ export function xpEvents({ sessions, exercises, goals, ctx: fullCtx }, today = t
     }
   }
 
+  // Micro workouts.
+  const perDay = new Map();
+  for (const m of micros) {
+    if (m.deleted || m.date > today || m.date < start) continue;
+    const n = (perDay.get(m.date) || 0) + 1;
+    perDay.set(m.date, n);
+    if (n <= MICRO_XP_PER_DAY) events.push({ date: m.date, xp: XP.micro, kind: 'micro', label: 'Micro workout' });
+  }
+
   // Goal days and weekly targets.
   const datesByGoal = new Map();
   for (const key of ctx.logs.keys()) {
@@ -73,12 +85,11 @@ export function xpEvents({ sessions, exercises, goals, ctx: fullCtx }, today = t
   for (const g of goals) {
     if (g.deleted || !earnsXp(g)) continue;
     const dates = new Set(datesByGoal.get(g.id) || []);
-    if (g.auto === 'workout') ctx.workoutDates.forEach((d) => dates.add(d));
+    autoDates(g, ctx).forEach((d) => dates.add(d));
     const weeks = new Set();
     for (const d of dates) {
       if (d > today || d < start) continue;
-      const val = g.auto === 'workout' && ctx.workoutDates.has(d) ? 1 : ctx.logs.get(`${g.id}:${d}`);
-      if (daySuccess(g, val)) {
+      if (daySuccess(g, dayValue(g, d, ctx))) {
         events.push({ date: d, xp: XP.goalDay, kind: 'goal', label: g.name });
         weeks.add(weekStart(d));
       }

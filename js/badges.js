@@ -34,7 +34,7 @@ function* weeks(from, today) {
 }
 
 function families(d) {
-  const { sessions, exercises, goals, ctx, events, today, start } = d;
+  const { micros, sessions, exercises, goals, ctx, events, today, start } = d;
   const isLift = (s) => (s.entries || []).some((e) => exercises.get(e.exerciseId)?.kind === 'weight');
   const lifts = sessions.filter(isLift);
   const first = sessions[0]?.date;
@@ -65,7 +65,8 @@ function families(d) {
     const items = [];
     for (const w of weeks(start > starts[0] ? start : starts[0], today)) {
       const end = addDays(w, 6);
-      const gs = active.filter((g) => !g.startDate || weekStart(g.startDate) <= w);
+      // A goal added mid-week doesn't count until its first full week.
+      const gs = active.filter((g) => !g.startDate || g.startDate <= w);
       if (gs.length && gs.every((g) => weekStatus(g, w, ctx).met)) items.push({ date: end > today ? today : end, inc: 1 });
     }
     return total(items);
@@ -104,6 +105,8 @@ function families(d) {
   return [
     { id: 'workouts', icon: '🏋️', name: 'Iron Habit', unit: 'workouts', t: [1, 10, 25, 50, 100, 250, 500],
       series: () => total(lifts.map((s) => ({ date: s.date, inc: 1 }))) },
+    { id: 'micro', icon: '⚡', name: 'Anywhere Athlete', unit: 'micro workouts', t: [1, 10, 50, 100, 250, 500],
+      series: () => total(micros.map((m) => ({ date: m.date, inc: 1 }))) },
     { id: 'lift-streak', icon: '🔥', name: 'On Fire', unit: 'weeks in a row hitting your lift target', t: [2, 4, 8, 12, 26, 52],
       series: liftStreak },
     { id: 'perfect', icon: '💯', name: 'Perfect Week', unit: 'weeks with every goal\'s target hit', t: [1, 5, 10, 25, 52],
@@ -139,8 +142,9 @@ function families(d) {
 export function badgeFamilies(data, today = todayKey(), start = '') {
   const sessions = data.sessions.filter((s) => s.finished && !s.deleted && s.date <= today && s.date >= start)
     .sort((a, b) => (a.date + (a.startedAt || '')).localeCompare(b.date + (b.startedAt || '')));
+  const micros = (data.micros || []).filter((m) => !m.deleted && m.date <= today && m.date >= start).sort((a, b) => a.date.localeCompare(b.date));
   const events = data.events.filter((e) => e.date <= today && e.date >= start);
-  return families({ ...data, sessions, events, today, start, ctx: ctxSince(data.ctx, start) }).map((f) => {
+  return families({ ...data, micros, sessions, events, today, start, ctx: ctxSince(data.ctx, start) }).map((f) => {
     const series = f.series();
     const value = series.length ? series[series.length - 1].value : 0;
     const tiers = f.t.map((threshold, i) => ({

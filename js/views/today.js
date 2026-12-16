@@ -5,6 +5,7 @@ import { levelBar } from './rewards.js';
 import { celebrateBadges } from './badges.js';
 import { weekStatus } from '../goals.js';
 import { todayKey, pretty } from '../dates.js';
+import { microCard } from './micro.js';
 import { goalRow } from './goalRow.js';
 
 export async function renderToday(root) {
@@ -36,6 +37,7 @@ export async function renderToday(root) {
     h('span', { class: 'hero-sub' }, 'Start with targets ready · or pick another in Workout'));
   }
 
+  const micro = active ? null : await microCard(date, () => renderToday(root));
   const onTrack = goals.filter((g) => weekStatus(g, date, ctx).met).length;
 
   mount(root,
@@ -43,6 +45,7 @@ export async function renderToday(root) {
     h('main', { class: 'page' },
       levelBar(xp, { compact: true }),
       workoutCard,
+      micro,
       h('section', { class: 'card' },
         h('div', { class: 'row between' },
           h('h3', {}, 'Goals'),

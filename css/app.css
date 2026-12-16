@@ -316,3 +316,17 @@ input[type=checkbox] { width: 22px; min-height: 22px; height: 22px; accent-color
 .medal.on { border-color: var(--tier); background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .18), var(--surface-2) 70%); }
 .recent-badges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center; }
 .recent-badge { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+
+/* ---------- Micro workouts ---------- */
+.micro-card { display: flex; flex-direction: column; gap: 10px; border-left: 4px solid var(--blue); }
+.micro-kicker { font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--blue); }
+.micro-title { font-size: 1.2rem; font-weight: 800; }
+.micro-move { color: var(--text); display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.micro-tick {
+  width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--line); color: transparent; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 900; font-size: .85rem;
+}
+.micro-tick.on { background: var(--good); border-color: var(--good); color: #04140b; }
+.micro-amt { min-width: 48px; text-align: center; font-weight: 800; }
+.micro-log { margin-top: 12px; }
+.cal-micro { font-size: .68rem; font-weight: 700; color: var(--blue); }

@@ -1,6 +1,6 @@
 import { h, toast } from '../ui.js';
 import { XP } from '../xp.js';
-import { dayValue, daySuccess, weekStatus, streaks, describeGoal } from '../goals.js';
+import { autoDates, dayValue, daySuccess, weekStatus, streaks, describeGoal } from '../goals.js';
 import { setGoalValue } from '../store.js';
 import { todayKey, DAY_SHORT } from '../dates.js';
 
@@ -10,7 +10,7 @@ export function goalRow(goal, date, ctx, onChange) {
   const ok = daySuccess(goal, value);
   const week = weekStatus(goal, date, ctx);
   const st = streaks(goal, ctx);
-  const auto = goal.auto === 'workout' && ctx.workoutDates.has(date);
+  const auto = autoDates(goal, ctx).has(date);
 
   const write = async (v) => {
     await setGoalValue(goal.id, date, v);

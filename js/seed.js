@@ -89,8 +89,9 @@ export const GOALS = [
   { id: 'goal-lift', name: 'Lift', icon: '🏋️', type: 'check', auto: 'workout', perWeek: 4, order: 0 },
   { id: 'goal-supps', name: 'Creatine + protein', icon: '🥤', type: 'check', perWeek: 6, order: 1 },
   { id: 'goal-multivitamin', name: 'Multivitamin', icon: '💊', type: 'check', perWeek: 7, order: 2 },
+  { id: 'goal-move', name: 'Move', icon: '⚡', type: 'check', auto: 'move', perWeek: 6, order: 3 },
 ];
 
 /** Goals added after the first release, keyed by seed version: existing installs get them once. */
-export const SEED_VERSION = 2;
-export const ADDED_GOALS = { 2: ['goal-multivitamin'] };
+export const SEED_VERSION = 3;
+export const ADDED_GOALS = { 2: ['goal-multivitamin'], 3: ['goal-move'] };

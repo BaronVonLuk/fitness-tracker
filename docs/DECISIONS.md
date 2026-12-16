@@ -31,6 +31,14 @@ Replaces an old Google Sheet tracker. Read this first before changing anything.
 - Sets can be marked **warm-up**; warm-ups never count for progression or records.
 - Cardio (treadmill, row machine, stairmaster, air bike) logs minutes / miles / calories, no progression.
 
+## Micro workouts (bodyweight, do-anywhere)
+- Purpose: a **minimum** on days when the gym or a full workout isn't happening. 1–3 bodyweight moves, no equipment, any number a day.
+- Own store (`micros`), **separate from gym sessions**: never counts for the Lift goal, split rotation, PRs, comebacks or weight suggestions.
+- Today shows one suggestion with one-tap **Did it** and **Swap**; it moves on after each one logged. `#/micro` has all quick picks and build-your-own.
+- One usual amount per move (synced meta `microAmounts`), changed by hand. No automatic progression: the point is showing up.
+- **Move goal** (auto `'move'`, 6×/week): done by any session *or* a micro workout. Lift stays lifting-only.
+- XP: +5 each, **first 3 a day only**, so micros never beat a real workout. Extras still count toward the Anywhere Athlete badge.
+
 ## Progression: double progression (approved 2026-12-07)
 Each lift has: **rep range** (min–max), **working sets**, and a **weight jump** (or a list of available weights, e.g. kettlebell sizes).
 1. App suggests a target (weight + reps per set).
@@ -48,6 +56,7 @@ XP is **calculated from your data**, never stored, so it can't drift between dev
 | Goal hit for a day | +10 |
 | Weekly target met (per goal, per week) | +50 |
 | Lifting workout logged | +25 (cardio/activity-only session +15) |
+| Micro workout (first 3 a day) | +5 |
 | New top working weight on a lift (not the first time you log it) | +40 |
 - A **limit goal with no limit set** is tracking-only and earns nothing.
 - Archived goals keep the XP they earned.
@@ -66,7 +75,7 @@ XP is **calculated from your data**, never stored, so it can't drift between dev
   ("37 / 50 workouts") so the next one is always visible.
 - Families: workouts logged, lift-week streak, perfect weeks (every goal's weekly target), new top weights,
   bench / deadlift / squat weight clubs, total weight moved, cardio miles, kickboxing, leg days, goal days,
-  level reached, comebacks (a workout after 14+ days off), full-split weeks (all 4 splits in one week).
+  level reached, micro workouts, comebacks (a workout after 14+ days off), full-split weeks (all 4 splits in one week).
 - New unlocks pop up once. The first time, existing history is summarized in one popup instead of a flood.
 
 ## Rest timer (Phase 2)
