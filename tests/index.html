@@ -19,7 +19,7 @@ import { levelFor, xpEvents, xpSummary } from '../js/xp.js';
 import { bigThree, weightGoal, weightTrend } from '../js/big.js';
 import { parseWeightCsv, parseWhen } from '../js/renpho.js';
 import { cardioLogs, cardioWeeks } from '../js/cardio.js';
-import { withAmounts, microText, comboFor } from '../js/micro.js';
+import { withAmounts, microText, comboFor, COMBOS, MOVES } from '../js/micro.js';
 import { badgeFamilies, earnedKeys } from '../js/badges.js';
 
 const out = document.getElementById('out');
@@ -193,6 +193,8 @@ eq('XP and points only since start; older sessions still set the PR bar', [sum.t
   const f = badgeFamilies({ ...data, events: e }, '2026-12-01', '2026-11-15');
   eq('all 5 micros count for badges, none as lifting workouts', [f.find((x) => x.id === 'micro').value, f.find((x) => x.id === 'workouts').value], [5, 0]);
   eq('micro text uses your own amounts', microText(withAmounts(['pushup', 'plank'], { pushup: 12 })), '12 push-ups + 60 s plank');
+  eq('every card only uses moves on offer', COMBOS.flat().every((id) => MOVES.some((m) => m.id === id)), true);
+  eq('retired moves keep their name in old logs', microText([{ id: 'burpee', amount: 5 }]), '5 burpees');
   eq('next suggestion differs after logging one', comboFor('2026-12-15', 0) !== comboFor('2026-12-15', 1), true);
 }
 
